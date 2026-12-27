@@ -26,7 +26,19 @@ JAB asks for a GitHub token before you can create or load an account. That is de
 
 The token is stored on the device rather than inside your encrypted journal, because it has to be readable *before* you unlock. That means your passphrase does not protect it. Use a token with the `gist` scope and nothing else, and revoke it from GitHub if you lose the device. There is a "set up without syncing" link if you want to run offline only.
 
-## Set up sync
+## Email sync
+
+The newer way to sync, and the one to give friends: sign in with an emailed code, no GitHub token. It is switched on by putting a Supabase project's address and public key into `const CLOUD` near the top of the script in `index.html` (and running `sync.sql` on that project once). While `CLOUD` is empty the app behaves exactly as before and only offers the gist.
+
+- **Still encrypted with your passphrase.** The journal is sealed on the device before it leaves. The server stores ciphertext against your account, so whoever runs the project cannot read a trade. Lose the passphrase and the data is gone, the same as with the gist.
+- **Merges instead of overwriting.** Every record carries the time it last changed. When two devices have both changed things, each record keeps its later edit, a deletion beats an older edit, and settings merge one by one. The gist replaces the whole journal with whichever copy is newer.
+- **Runs by itself.** A few seconds after a change, when you unlock, when you come back to the app and when the connection returns. Offline edits wait and go up later.
+- **New device:** open JAB, enter your email, type the code, pick the journal, enter the passphrase.
+- **Moving an existing journal over:** Settings → Sync → Email sync → Sign in, then Turn on. Do this on the device with the most complete copy. On every other device, sign in and open the email copy, then delete the old profile there, otherwise that device keeps a second, separate journal.
+
+The gist method stays available underneath for anyone who prefers it. A profile uses one or the other, not both.
+
+## Set up sync (GitHub gist, the older method)
 
 Both devices need the same passphrase — that is what the encryption key comes from, and it is never stored or sent anywhere.
 

@@ -780,6 +780,265 @@ const Gist = {
   }
 };
 
+/* ---------- email sign-in and cloud sync ----------
+   The journal is sealed with the passphrase on this device before it leaves, exactly as with the gist.
+   The server stores ciphertext against the signed-in account and hands back a revision number, which
+   is what lets two devices merge their changes instead of one overwriting the other. */
+const CLOUD = { url: '', key: '' };
+K.cloud = 'jab.cloud';
+
+const Cloud = {
+  on() { return /^https?:\/\//.test(CLOUD.url) && CLOUD.key.length > 10; },
+  session() { try { return JSON.parse(LS.getItem(K.cloud) || 'null'); } catch (e) { return null; } },
+  setSession(s) { s ? LS.setItem(K.cloud, JSON.stringify(s)) : LS.removeItem(K.cloud); },
+  keep(r, email) {
+    if (!r || !r.access_token || !r.refresh_token) throw new Error('Sign-in did not complete. Ask for a new code.');
+    this.setSession({ at: r.access_token, rt: r.refresh_token, exp: Date.now() + (r.expires_in || 3600) * 1000,
+      email: (r.user && r.user.email) || email || '', uid: (r.user && r.user.id) || '' });
+  },
+  async http(path, opts = {}, bearer) {
+    let r;
+    try {
+      r = await fetch(CLOUD.url.replace(/\/+$/, '') + path, {
+        method: opts.method || 'GET', cache: 'no-store',
+        headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + (bearer || CLOUD.key),
+          ...(opts.body ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) },
+        body: opts.body ? JSON.stringify(opts.body) : undefined
+      });
+    } catch (e) { throw new Error('OFFLINE'); }
+    if (r.status === 204) return null;
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (!r.ok) {
+      const m = (j && (j.msg || j.message || j.error_description || j.error)) || ('The sync service returned ' + r.status + '.');
+      const err = new Error(r.status === 429 ? 'Too many tries. Wait a minute, then try again.' : String(m));
+      err.status = r.status; throw err;
+    }
+    return j;
+  },
+  sendCode(email) { return this.http('/auth/v1/otp', { method: 'POST', body: { email, create_user: true } }); },
+  async verify(email, code) {
+    this.keep(await this.http('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: code } }), email);
+  },
+  /** A valid access token, refreshed when it is about to run out. One refresh at a time. */
+  async token() {
+    const s = this.session();
+    if (!s) throw new Error('SIGNED_OUT');
+    if (Date.now() < s.exp - 60000) return s.at;
+    if (!this._refresh) {
+      this._refresh = this.http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.rt } })
+        .then(r => { this.keep(r, s.email); return this.session().at; })
+        .catch(e => { if (e.message !== 'OFFLINE') this.setSession(null); throw e.message === 'OFFLINE' ? e : new Error('SIGNED_OUT'); })
+        .finally(() => { this._refresh = null; });
+    }
+    return this._refresh;
+  },
+  /** A signed-in call. If the server says the token is no longer good, renew it once and try again. */
+  async authed(path, opts = {}) {
+    try { return await this.http(path, opts, await this.token()); }
+    catch (e) {
+      if (e.status !== 401) throw e;
+      const s = this.session(); if (!s) throw new Error('SIGNED_OUT');
+      s.exp = 0; this.setSession(s);
+      return this.http(path, opts, await this.token());
+    }
+  },
+  async list() {
+    return this.authed('/rest/v1/jab_journals?select=profile_id,name,rev,updated_at&order=updated_at.desc');
+  },
+  async head(pid) {
+    const rows = await this.authed('/rest/v1/jab_journals?select=rev&profile_id=eq.' + encodeURIComponent(pid));
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async load(pid) {
+    const rows = await this.authed('/rest/v1/jab_journals?select=profile_id,name,salt,iter,blob,rev,updated_at&profile_id=eq.' + encodeURIComponent(pid));
+    return rows && rows[0] ? rows[0] : null;
+  },
+  async save(profile, blob, baseRev) {
+    return this.authed('/rest/v1/rpc/jab_journal_save', { method: 'POST', body: {
+      p_profile: profile.id, p_name: profile.name || '', p_salt: profile.salt, p_iter: profile.iter, p_blob: blob, p_base_rev: baseRev || 0
+    } });
+  },
+  async remove(pid) {
+    return this.authed('/rest/v1/jab_journals?profile_id=eq.' + encodeURIComponent(pid), { method: 'DELETE' });
+  },
+  async signOut() {
+    const s = this.session();
+    this.setSession(null);
+    if (s) { try { await this.http('/auth/v1/logout?scope=local', { method: 'POST' }, s.at); } catch (e) {} }
+  },
+  /** An emailed link lands here with the session in the address. Take it, then clean the address. */
+  async fromLink() {
+    const h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    if (!h.get('access_token') || !h.get('refresh_token')) return false;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+    try {
+      const at = h.get('access_token');
+      const user = await this.http('/auth/v1/user', {}, at);
+      this.keep({ access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user });
+      return true;
+    } catch (e) { return false; }
+  }
+};
+
+/* ---------- change stamps: which record changed when, worked out in one place ---------- */
+const SYNC_COLLS = ['trades', 'runs', 'strategies', 'rules', 'playlists', 'reviews', 'platforms', 'terms'];
+const SYNC_LOCAL = new Set(['sync']);            // settings that belong to the device, not the journal
+const TOMB_KEEP = 180 * 864e5;                   // remember a deletion for six months
+let syncShadow = null;
+
+function syncMeta(st) {
+  const m = st.meta && typeof st.meta === 'object' ? st.meta : (st.meta = {});
+  for (const k of ['u', 'tomb', 'set']) if (!m[k] || typeof m[k] !== 'object') m[k] = {};
+  if (typeof m.plan !== 'number') m.plan = 0;
+  for (const c of SYNC_COLLS) { if (!m.u[c]) m.u[c] = {}; if (!m.tomb[c]) m.tomb[c] = {}; }
+  return m;
+}
+function syncShadowOf(st) {
+  const sh = { c: {}, s: {}, plan: st.plan || '' };
+  for (const c of SYNC_COLLS) {
+    const map = sh.c[c] = new Map();
+    for (const r of st[c] || []) if (r && r.id) map.set(r.id, JSON.stringify(r));
+  }
+  for (const k of Object.keys(st.settings || {})) if (!SYNC_LOCAL.has(k)) sh.s[k] = JSON.stringify(st.settings[k]);
+  return sh;
+}
+/** Compare the journal with how it looked at the last save and stamp whatever changed. */
+function syncStamp() {
+  const st = S.st; if (!st) return false;
+  const m = syncMeta(st), now = Date.now();
+  const sh = syncShadowOf(st);
+  if (!syncShadow) { syncShadow = sh; return false; }
+  let changed = false;
+  for (const c of SYNC_COLLS) {
+    const was = syncShadow.c[c] || new Map(), is = sh.c[c];
+    for (const [id, json] of is) if (was.get(id) !== json) { m.u[c][id] = now; delete m.tomb[c][id]; changed = true; }
+    for (const id of was.keys()) if (!is.has(id)) { m.tomb[c][id] = now; delete m.u[c][id]; changed = true; }
+  }
+  for (const k of Object.keys(sh.s)) if (syncShadow.s[k] !== sh.s[k]) { m.set[k] = now; changed = true; }
+  if (sh.plan !== syncShadow.plan) { m.plan = now; changed = true; }
+  syncShadow = sh;
+  if (changed) { S.cloudGen = (S.cloudGen || 0) + 1; st.settings.sync.cloudDirty = true; }
+  return changed;
+}
+
+/** Fold two copies of a journal into one. Per record the later edit wins, and a deletion beats an older edit. */
+function mergeStates(local, remote) {
+  const lm = syncMeta(local), rm = syncMeta(remote);
+  const lNewer = (local.updatedAt || '') >= (remote.updatedAt || '');
+  const clone = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v));
+  const out = clone(lNewer ? local : remote);
+  const om = syncMeta(out), now = Date.now();
+  for (const c of SYNC_COLLS) {
+    const L = new Map((local[c] || []).filter(r => r && r.id).map(r => [r.id, r]));
+    const R = new Map((remote[c] || []).filter(r => r && r.id).map(r => [r.id, r]));
+    const tomb = {};
+    for (const src of [lm.tomb[c], rm.tomb[c]]) for (const id of Object.keys(src)) tomb[id] = Math.max(tomb[id] || 0, src[id]);
+    const order = lNewer ? [...L.keys(), ...R.keys()] : [...R.keys(), ...L.keys()];
+    const res = [], u = {};
+    for (const id of new Set(order)) {
+      const l = L.get(id), r = R.get(id), lu = lm.u[c][id] || 0, ru = rm.u[c][id] || 0;
+      const useL = l && (!r || lu > ru || (lu === ru && lNewer));
+      const pick = useL ? l : r, pu = useL ? lu : ru, t = tomb[id] || 0;
+      if (t && t >= pu) continue;
+      delete tomb[id];
+      res.push(clone(pick)); if (pu) u[id] = pu;
+    }
+    for (const id of Object.keys(tomb)) if (now - tomb[id] > TOMB_KEEP) delete tomb[id];
+    out[c] = res; om.u[c] = u; om.tomb[c] = tomb;
+  }
+  out.settings = {}; om.set = {};
+  for (const k of new Set([...Object.keys(local.settings), ...Object.keys(remote.settings)])) {
+    if (SYNC_LOCAL.has(k)) { out.settings[k] = clone(local.settings[k]); continue; }
+    const inL = k in local.settings, inR = k in remote.settings, ls = lm.set[k] || 0, rs = rm.set[k] || 0;
+    const useL = inL && (!inR || ls > rs || (ls === rs && lNewer));
+    out.settings[k] = clone(useL ? local.settings[k] : remote.settings[k]);
+    if (Math.max(ls, rs)) om.set[k] = Math.max(ls, rs);
+  }
+  const lp = lm.plan || 0, rp = rm.plan || 0;
+  out.plan = (lp > rp || (lp === rp && lNewer)) ? (local.plan || '') : (remote.plan || '');
+  om.plan = Math.max(lp, rp);
+  out.owner = local.owner || remote.owner;
+  out.updatedAt = lNewer ? local.updatedAt : remote.updatedAt;
+  return out;
+}
+/** The journal as text with the device-only parts left out, for "are these two the same?" */
+function syncCanon(st) {
+  const s = {};
+  for (const k of Object.keys(st.settings || {})) if (!SYNC_LOCAL.has(k)) s[k] = st.settings[k];
+  const o = { plan: st.plan || '', settings: s, meta: st.meta || {} };
+  for (const c of SYNC_COLLS) o[c] = st[c] || [];
+  return JSON.stringify(o);
+}
+
+let cloudTimer = null;
+function cloudQueue(ms = 2500) {
+  if (!S.st || !Cloud.on() || S.st.settings.sync.mode !== 'cloud' || S.st.settings.sync.auto === false) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudSync(false), ms);
+}
+
+/** Bring this device and the server level with each other. Safe to call at any time, from anywhere. */
+async function cloudSync(loud) {
+  if (!S.st || !S.key) return false;
+  const pid = S.profile.id;
+  if (!Cloud.on() || S.st.settings.sync.mode !== 'cloud') return false;
+  if (!Cloud.session()) { if (loud) toast('Sign in again in Settings to carry on syncing.'); updateSyncBadge(); return false; }
+  if (S.cloudBusy) { S.cloudAgain = true; return false; }
+  S.cloudBusy = true; S.syncing = true; updateSyncBadge();
+  let ok = false, msg = '';
+  try {
+    for (let attempt = 0; attempt < 5 && !ok; attempt++) {
+      const head = await Cloud.head(pid);
+      if (!S.st || S.profile.id !== pid) throw new Error('LOCKED');
+      let sy = S.st.settings.sync, base = head ? head.rev : 0, push = !head;
+      if (head && head.rev !== sy.cloudRev) {
+        const row = await Cloud.load(pid);
+        if (!row) continue;
+        if (row.salt !== S.profile.salt) throw new Error('The journal stored for this profile was encrypted with a different passphrase.');
+        const remote = migrate(await open_(S.key, row.blob));
+        if (!S.st || S.profile.id !== pid) throw new Error('LOCKED');
+        syncStamp();                                   // stamp anything edited while we were fetching
+        const before = syncCanon(S.st);
+        const merged = mergeStates(S.st, remote);
+        sy = merged.settings.sync = S.st.settings.sync;
+        const after = syncCanon(merged);
+        S.st = merged; syncShadow = syncShadowOf(merged);
+        base = row.rev; push = after !== syncCanon(remote);
+        sy.cloudRev = row.rev; if (!push) sy.cloudDirty = false;
+        await persist();
+        if (after !== before && S.route && !$('.scrim') && !$('#view input:focus, #view textarea:focus')) render();
+      } else if (head) {
+        push = !!sy.cloudDirty;
+      }
+      if (push) {
+        syncStamp();
+        const gen = S.cloudGen || 0;
+        const res = await Cloud.save(S.profile, await seal(S.key, S.st), base);
+        if (!S.st || S.profile.id !== pid) throw new Error('LOCKED');
+        if (!res || !res.ok) continue;                 // another device saved first: go round again and merge
+        sy = S.st.settings.sync;
+        sy.cloudRev = res.rev; sy.cloudDirty = (S.cloudGen || 0) !== gen; sy.lastPush = new Date().toISOString();
+        await persist();
+      }
+      S.st.settings.sync.lastCloud = new Date().toISOString();
+      ok = true;
+    }
+    if (!ok) msg = 'Another device kept saving at the same moment. It will try again shortly.';
+  } catch (e) {
+    msg = e.message === 'OFFLINE' ? 'No connection. Your changes are saved here and will sync when you are back online.'
+      : e.message === 'SIGNED_OUT' ? 'Signed out. Sign in again in Settings to carry on syncing.'
+      : e.message === 'LOCKED' ? '' : (e.name === 'OperationError' ? 'The stored journal does not open with this passphrase.' : e.message);
+  }
+  S.cloudBusy = false; S.syncing = false;
+  if (S.st) {
+    S.cloudErr = ok ? '' : msg;
+    updateSyncBadge();
+    if (loud) toast(ok ? 'Synced.' : msg || 'Could not sync.');
+    if (S.cloudAgain || S.st.settings.sync.cloudDirty) { S.cloudAgain = false; if (ok) cloudQueue(1500); }
+  }
+  return ok;
+}
+
 /* ---------- settings defaults ---------- */
 const DEF = {
   ui: () => ({
@@ -1402,10 +1661,12 @@ function markDirty() {
 }
 async function persist() {
   if (!S.key || !S.st) return;
+  const changed = syncStamp();
   S.st.updatedAt = new Date().toISOString();
   try {
     LS.setItem(K.data(S.profile.id), JSON.stringify(await seal(S.key, S.st)));
     S.dirty = false;
+    if (changed) cloudQueue();
   } catch (e) { toast('Could not save locally. Storage may be full.'); }
 }
 async function commit(fn) { fn && fn(); await persist(); render(); }
@@ -1484,10 +1745,12 @@ function startSweep() {
 function updateSyncBadge() {
   const el = $('#syncState'); if (!el) return;
   const sy = S.st.settings.sync;
-  el.textContent = S.syncing ? 'Syncing…' : sy.gistId ? ('Synced ' + (sy.lastPush ? fmtDate(sy.lastPush.slice(0, 10)) : 'never')) : 'Local only';
+  el.textContent = S.syncing ? 'Syncing…'
+    : sy.mode === 'cloud' ? (!Cloud.session() ? 'Signed out' : S.cloudErr ? 'Sync paused' : 'Synced ' + cloudWhen(sy.lastCloud))
+    : sy.gistId ? ('Synced ' + (sy.lastPush ? fmtDate(sy.lastPush.slice(0, 10)) : 'never')) : 'Local only';
   const btn = $('#syncBtn');
   if (btn) {
-    btn.classList.toggle('hide', !sy.pat);
+    btn.classList.toggle('hide', !sy.pat && sy.mode !== 'cloud');
     btn.querySelector('svg')?.style.setProperty('animation', S.syncing ? 'spin .8s linear infinite' : '');
   }
 }
@@ -1501,7 +1764,11 @@ function renderLock(mode = 'pick', ctx = {}) {
   const shellTop = `<div class="brand"><div class="brand-mark"></div><div class="brand-name">${APP.name}</div></div>`;
 
   // First run: get GitHub connected before anything else exists.
-  if (mode === 'auto') mode = (!Device.getToken() && !Device.skipped()) ? 'connect' : (list.length ? 'pick' : 'new');
+  const wasAuto = mode === 'auto';
+  if (mode === 'auto') mode = (!Device.getToken() && !Device.skipped() && !Cloud.session())
+    ? (Cloud.on() ? 'signin' : 'connect') : (list.length ? 'pick' : 'new');
+  // Signed in by email with nothing on this device yet: show what the account holds.
+  if (wasAuto && mode === 'new' && Cloud.on() && Cloud.session()) cloudShowList();
   if (mode === 'pick' && list.length === 0) mode = 'new';
 
   let body = '';
@@ -1513,6 +1780,7 @@ function renderLock(mode = 'pick', ctx = {}) {
           <span class="tiny faint">${Quick.has(p.id) ? 'Quick unlock ready' : 'Passphrase'}</span></span>
         </button>`).join('')}
       <button class="btn ghost" data-act="mode" data-mode="new" style="width:100%;margin-top:10px">${icon('plus')} New profile</button>
+      ${Cloud.on() ? `<button class="btn ghost" data-act="cloud.find" style="width:100%">${icon('sync')} Restore with email sign-in</button>` : ''}
       <button class="btn ghost" data-act="mode" data-mode="find" style="width:100%">${icon('sync')} Restore from GitHub</button>
       <p class="tiny faint" style="text-align:center;margin-top:14px">
         ${Device.getToken() ? 'GitHub connected on this device.' : 'Not connected.'}
@@ -1544,6 +1812,7 @@ function renderLock(mode = 'pick', ctx = {}) {
         <div class="tiny down" id="lockErr"></div>
         <button class="btn primary block" type="submit">Connect</button>
         <a class="btn ghost block" href="https://github.com/settings/tokens/new?scopes=gist&description=JAB" target="_blank" rel="noopener">Create a token on GitHub</a>
+        ${Cloud.on() ? '<button type="button" class="btn ghost block" data-act="mode" data-mode="signin">Sign in with email instead</button>' : ''}
         <button type="button" class="btn ghost block" data-act="mode" data-mode="skip" style="font-size:13px">Set up without syncing</button>
       </form>
       <p class="tiny faint" style="margin-top:16px;line-height:1.6">Tick only <strong>gist</strong> when creating the token. It is kept on this device so it is available before you unlock — which means it is not protected by your passphrase. Anyone with access to this device could read it, so use a token scoped to gists and nothing else.</p>`;
@@ -1557,6 +1826,8 @@ function renderLock(mode = 'pick', ctx = {}) {
         </button>`).join('')}
       <button class="btn ${found.length ? '' : 'primary'} block" data-act="mode" data-mode="new" style="margin-top:10px">${icon('plus')} Create a new profile</button>
       ${list.length ? `<button class="btn ghost block" data-act="mode" data-mode="pick" style="margin-top:8px">Profiles on this device</button>` : ''}`;
+  } else if (cloudLockBody(mode, ctx, list) !== null) {
+    body = cloudLockBody(mode, ctx, list);
   } else if (mode === 'restore') {
     body = `<p class="lock-sub">Pull an encrypted journal from a private gist onto this device.</p>
       <form id="restoreForm" class="stack">
@@ -1576,6 +1847,7 @@ function renderLock(mode = 'pick', ctx = {}) {
   </div></div>`;
 
   const err = m => { const e = $('#lockErr'); if (e) e.textContent = m; };
+  cloudLockWire(mode, ctx, err);
 
   $('#unlockForm')?.addEventListener('submit', async e => {
     e.preventDefault(); err('');
@@ -1599,9 +1871,12 @@ function renderLock(mode = 'pick', ctx = {}) {
     const { profile, key } = await Profiles.create(d.name, d.pass);
     const st = (await Profiles.unlock(profile.id, d.pass)).state;
     const tok = Device.getToken();
-    if (tok) st.settings.sync.pat = tok;
+    const viaEmail = Cloud.on() && !!Cloud.session();
+    if (viaEmail) Object.assign(st.settings.sync, { mode: 'cloud', cloudRev: 0, cloudDirty: true });
+    else if (tok) st.settings.sync.pat = tok;
     boot(profile, key, st);
-    if (tok) { await syncPush(true); toast('Profile created and pushed to a new private gist.'); }
+    if (viaEmail) { const ok = await cloudSync(false); toast(ok ? 'Profile created and saved to your account.' : 'Profile created. It will sync once you are online.'); }
+    else if (tok) { await syncPush(true); toast('Profile created and pushed to a new private gist.'); }
   });
 
   $('#restoreForm')?.addEventListener('submit', async e => {
@@ -1651,6 +1926,7 @@ function renderLock(mode = 'pick', ctx = {}) {
       const f = (ctx.found || [])[+b.dataset.i];
       renderLock('restore', { pat: Device.getToken(), gistId: f.gistId, filename: f.filename });
     }
+    if (cloudLockClick(a, b, ctx)) return;
     if (a === 'mode') {
       const m = b.dataset.mode;
       if (m === 'skip') { Device.skip(true); return renderLock(Profiles.all().length ? 'pick' : 'new'); }
@@ -1674,15 +1950,17 @@ async function doQuickUnlock(id) {
 function boot(profile, key, state) {
   $('#root').onclick = null;
   S.profile = profile; S.key = key; S.st = state;
+  syncShadow = syncShadowOf(state); S.cloudErr = ''; S.cloudGen = 0; S.cloudBusy = false; S.cloudAgain = false;
   LS.setItem(K.last, profile.id);
   applyUI(state.settings.ui);
   renderShell();
   go(VIEWS[state.settings.ui.startRoute] ? state.settings.ui.startRoute : 'desk');
   startIdleWatch();
   if (state.settings.sync.gistId && state.settings.sync.pat && state.settings.sync.autoPull) setTimeout(() => syncPull(true), 800);
+  if (state.settings.sync.mode === 'cloud') setTimeout(() => cloudSync(false), 600);
 }
 function lockApp() {
-  clearInterval(quoteTimer); Quotes.cache.clear();
+  clearInterval(quoteTimer); Quotes.cache.clear(); clearTimeout(cloudTimer);
   S.profile = null; S.key = null; S.st = null;
   renderLock(Profiles.all().length ? 'pick' : 'auto');
 }
@@ -3089,9 +3367,9 @@ VIEWS.settings = () => {
       ${opt('Commission', 'Percent of price, charged both sides.', numSet('ai', 'defaultCommission', set.ai.defaultCommission ?? 0) + '<span class="faint">%</span>')}
     </div>`;
 
-  if (tab === 'sync') body = `
+  if (tab === 'sync') body = cloudSettingsCard(sy) + `
     <div class="card">
-      <div class="card-h"><h2>GitHub sync</h2><div class="spacer"></div>
+      <div class="card-h"><h2>${Cloud.on() ? 'GitHub sync (older method)' : 'GitHub sync'}</h2><div class="spacer"></div>
         <span class="chip ${sy.gistId ? 'win' : ''}">${sy.gistId ? 'Connected' : 'Not set up'}</span></div>
       <p class="small muted" style="margin:0 0 14px">Encrypted on this device before it leaves. GitHub never sees anything readable, and neither does anyone holding the token.</p>
       <form id="syncForm" class="stack" style="gap:13px">
@@ -3216,6 +3494,7 @@ VIEWS.settings = () => {
    ============================================================ */
 async function syncPush(silent) {
   const sy = S.st.settings.sync;
+  if (silent && sy.mode === 'cloud') return;
   if (!sy.pat) { if (!silent) toast('Add a GitHub token in settings first.'); return; }
   S.syncing = true; updateSyncBadge();
   try {
@@ -3232,6 +3511,7 @@ async function syncPush(silent) {
 }
 async function syncPull(silent) {
   const sy = S.st.settings.sync;
+  if (silent && sy.mode === 'cloud') return;
   if (!sy.pat || !sy.gistId) { if (!silent) toast('Add a token and gist ID first.'); return; }
   S.syncing = true; updateSyncBadge();
   try {
@@ -3258,6 +3538,7 @@ async function syncPull(silent) {
 /** Pull if the gist is newer, then push. The button and the pull gesture both use this. */
 async function syncNow(loud = true) {
   const sy = S.st.settings.sync;
+  if (sy.mode === 'cloud') return cloudSync(loud);
   if (!sy.pat || !sy.gistId) {
     if (loud) { toast('Connect GitHub in settings first.'); go('settings', { tab: 'sync' }); }
     return;
@@ -4011,7 +4292,7 @@ VIEWS.charts = () => {
 };
 
 Object.assign(A, {
-  async 'sync.now'() { await syncNow(true); },
+  async 'sync.now'() { await syncNow(true); if (S.st && S.route === 'settings') render(); },
   'go2'(b) { go(b.dataset.route, { tab: b.dataset.tab }); },
   async 'pos.refresh'() { await refreshQuotes(true); },
   async 'pos.close'(b) {
@@ -5502,6 +5783,208 @@ Object.assign(A, {
     await persist(); render();
   }
 });
+
+/* ============================================================
+   EMAIL SIGN-IN — lock screen, settings card, wiring
+   ============================================================ */
+const cleanEmail = v => String(v || '').trim().toLowerCase();
+const okEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+const cloudWhen = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'never';
+
+/** Extra lock-screen pages. Returns null for a page that is not one of these. */
+function cloudLockBody(mode, ctx, list) {
+  if (mode === 'signin') return `<p class="lock-sub">Sign in with your email. Your journal is encrypted on this device before it is stored, so it follows you between devices and nobody else can read it.</p>
+    <form id="cloudEmailForm" class="stack">
+      ${field('Email', `<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(ctx.email || '')}" autofocus>`)}
+      <div class="tiny down" id="lockErr"></div>
+      <button class="btn primary block" type="submit">Email me a code</button>
+      ${list.length ? `<button type="button" class="btn ghost block" data-act="mode" data-mode="pick">Profiles on this device</button>` : ''}
+      <button type="button" class="btn ghost block" data-act="mode" data-mode="connect" style="font-size:13px">Use a GitHub token instead</button>
+      <button type="button" class="btn ghost block" data-act="mode" data-mode="skip" style="font-size:13px">Set up without syncing</button>
+    </form>`;
+  if (mode === 'code') return `<p class="lock-sub">A code is on its way to <strong>${esc(ctx.email)}</strong>. Enter it here. It can take a minute, and it may be in spam.</p>
+    <form id="cloudCodeForm" class="stack">
+      ${field('Code from the email', `<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" autofocus style="font-family:var(--m);letter-spacing:.3em;font-size:20px;text-align:center">`)}
+      <div class="tiny down" id="lockErr"></div>
+      <button class="btn primary block" type="submit">Sign in</button>
+      <button type="button" class="btn ghost block" data-act="cloud.back" data-email="${esc(ctx.email)}">Use a different email</button>
+    </form>`;
+  if (mode === 'cloudList') {
+    const found = ctx.found || [];
+    return `<p class="lock-sub">Signed in as <strong>${esc((Cloud.session() || {}).email || '')}</strong>. ${found.length
+        ? 'Pick a journal to bring onto this device.' : 'No journals are stored on this account yet.'}</p>
+      ${found.map((f, i) => { const here = !!Profiles.find(f.profile_id); return `<button class="prof" data-act="cloud.pick" data-i="${i}">
+          <span class="avatar">${esc((f.name || '?').slice(0, 2).toUpperCase())}</span>
+          <span style="flex:1;min-width:0"><span style="display:block;font-weight:500">${esc(f.name || 'Journal')}</span>
+          <span class="tiny faint">${here ? 'Already on this device' : 'saved ' + cloudWhen(f.updated_at)}</span></span>
+        </button>`; }).join('')}
+      <button class="btn ${found.length ? '' : 'primary'} block" data-act="mode" data-mode="new" style="margin-top:10px">${icon('plus')} Create a new profile</button>
+      ${list.length ? `<button class="btn ghost block" data-act="mode" data-mode="pick" style="margin-top:8px">Profiles on this device</button>` : ''}`;
+  }
+  if (mode === 'cloudRestore') return `<p class="lock-sub">Bringing <strong>${esc(ctx.name || 'your journal')}</strong> onto this device. Enter the passphrase you chose when you made it.</p>
+    <form id="cloudRestoreForm" class="stack">
+      ${field('Passphrase', `<input type="password" name="pass" autocomplete="current-password" autofocus>`)}
+      <div class="tiny down" id="lockErr"></div>
+      <button class="btn primary block" type="submit">Open journal</button>
+      <button type="button" class="btn ghost block" data-act="cloud.list">Back</button>
+    </form>`;
+  return null;
+}
+
+async function cloudShowList(ctx) {
+  let found = [];
+  try { found = await Cloud.list(); } catch (e) { if (e.message === 'SIGNED_OUT') return renderLock('signin'); }
+  renderLock('cloudList', { found });
+}
+
+function cloudLockWire(mode, ctx, err) {
+  $('#cloudEmailForm')?.addEventListener('submit', async e => {
+    e.preventDefault(); err('');
+    const email = cleanEmail(formData(e.target).email);
+    if (!okEmail(email)) return err('Enter your email address.');
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending…';
+    try { await Cloud.sendCode(email); Device.skip(false); renderLock('code', { email }); }
+    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : ex.message); btn.disabled = false; btn.textContent = 'Email me a code'; }
+  });
+  $('#cloudCodeForm')?.addEventListener('submit', async e => {
+    e.preventDefault(); err('');
+    const code = formData(e.target).code.replace(/\D/g, '');
+    if (code.length < 6) return err('Enter the whole code from the email.');
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking…';
+    try { await Cloud.verify(ctx.email, code); await cloudShowList(); }
+    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : 'That code did not work. Check it, or go back and ask for a new one.'); btn.disabled = false; btn.textContent = 'Sign in'; }
+  });
+  $('#cloudRestoreForm')?.addEventListener('submit', async e => {
+    e.preventDefault(); err('');
+    const pass = formData(e.target).pass;
+    const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Opening…';
+    try {
+      const row = await Cloud.load(ctx.pid);
+      if (!row) throw new Error('That journal is no longer on this account.');
+      const key = await deriveKey(pass, row.salt, row.iter || 250000);
+      const state = migrate(await open_(key, row.blob));
+      const p = { id: row.profile_id, name: row.name || state.owner || 'Journal', salt: row.salt, iter: row.iter || 250000, created: new Date().toISOString() };
+      const all = Profiles.all().filter(x => x.id !== p.id); all.push(p); Profiles.save(all);
+      Object.assign(state.settings.sync, { mode: 'cloud', cloudRev: row.rev, cloudDirty: false, lastCloud: new Date().toISOString() });
+      LS.setItem(K.data(p.id), JSON.stringify(await seal(key, state)));
+      boot(p, key, state);
+      toast('Journal opened on this device.');
+    } catch (ex) {
+      err(ex.name === 'OperationError' ? 'That passphrase does not open this journal.' : ex.message === 'OFFLINE' ? 'No connection.' : ex.message);
+      btn.disabled = false; btn.textContent = 'Open journal';
+    }
+  });
+}
+
+/** Lock-screen buttons that belong to email sign-in. True when the click was one of ours. */
+function cloudLockClick(a, b, ctx) {
+  if (a === 'cloud.back') { renderLock('signin', { email: b.dataset.email || '' }); return true; }
+  if (a === 'cloud.list') { cloudShowList(); return true; }
+  if (a === 'cloud.find') {
+    if (!Cloud.session()) renderLock('signin');
+    else { b.innerHTML = '<span class="spin"></span> Looking…'; cloudShowList(); }
+    return true;
+  }
+  if (a === 'cloud.pick') {
+    const f = (ctx.found || [])[+b.dataset.i]; if (!f) return true;
+    if (Profiles.find(f.profile_id)) renderLock('unlock', { id: f.profile_id });
+    else renderLock('cloudRestore', { pid: f.profile_id, name: f.name });
+    return true;
+  }
+  return false;
+}
+
+/* ---------- settings: the card above the GitHub one ---------- */
+function cloudSettingsCard(sy) {
+  if (!Cloud.on()) return '';
+  const s = Cloud.session(), on = sy.mode === 'cloud';
+  return `
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-h"><h2>Email sync</h2><div class="spacer"></div>
+        <span class="chip ${on && s ? 'win' : on ? 'wr' : ''}">${on && s ? 'On' : on ? 'Signed out' : 'Off'}</span></div>
+      <p class="small muted" style="margin:0 0 14px">Sign in with an emailed code, no GitHub token. The journal is encrypted with your passphrase before it leaves this device. Changes made on two devices are merged record by record, so one never overwrites the other.</p>
+      ${S.cloudErr && on ? `<div class="banner warn" style="margin-bottom:12px">${icon('sync')}<div>${esc(S.cloudErr)}</div></div>` : ''}
+      ${!s ? `<div class="row"><button class="btn primary" data-act="cloud.signin">Sign in with email</button></div>`
+        : `${opt('Signed in', esc(s.email || 'this device'), `<button class="btn sm" data-act="cloud.signout">Sign out</button>`)}
+           ${on ? opt('This profile', 'Last synced ' + cloudWhen(sy.lastCloud) + '.', `<button class="btn sm primary" data-act="sync.now">${icon('sync')} Sync now</button>`)
+                : opt('This profile', 'Not syncing by email yet. Turning it on uploads this journal, encrypted, to your account.', `<button class="btn sm primary" data-act="cloud.enable">Turn on</button>`)}
+           ${on ? opt('Sync after every change', 'A few seconds after you stop typing. Also runs when you unlock and when you come back to the app.', sw('sync', 'auto', sy.auto))
+                + `<div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="cloud.disable">Stop syncing this profile</button></div>` : ''}`}
+      <p class="tiny faint" style="margin:14px 0 0">On another device: sign in with the same email, pick this journal, enter the passphrase. If that device already holds an older copy from GitHub, open the email copy and delete the old profile there.</p>
+    </div>`;
+}
+
+function cloudSignInSheet(email) {
+  modal({
+    title: 'Sign in with email',
+    body: `<form id="cloudSheet" class="stack">
+      <p class="small muted" style="margin:0">We email you a code. There is no password to remember, and your passphrase is still what encrypts the journal.</p>
+      ${field('Email', `<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(email || '')}">`)}
+      <div id="cloudCodeRow" class="hide">${field('Code from the email', `<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" style="font-family:var(--m);letter-spacing:.3em;font-size:20px;text-align:center">`)}</div>
+      <div id="cloudMsg" class="tiny muted"></div>
+    </form>`,
+    footer: `<div class="spacer"></div><button class="btn primary" data-act="cloud.step" id="cloudStep">Email me a code</button>`
+  });
+}
+
+Object.assign(A, {
+  'cloud.signin'() { cloudSignInSheet(''); },
+  async 'cloud.step'(b) {
+    const f = $('#cloudSheet'), v = formData(f), msg = $('#cloudMsg');
+    const email = cleanEmail(v.email), codeRow = $('#cloudCodeRow');
+    if (!okEmail(email)) { msg.textContent = 'Enter your email address.'; return; }
+    b.disabled = true;
+    try {
+      if (codeRow.classList.contains('hide')) {
+        msg.textContent = 'Sending…';
+        await Cloud.sendCode(email);
+        codeRow.classList.remove('hide'); f.querySelector('[name=email]').readOnly = true;
+        b.textContent = 'Sign in'; msg.textContent = 'Code sent. It can take a minute, and it may be in spam.';
+        f.querySelector('[name=code]').focus();
+      } else {
+        const code = v.code.replace(/\D/g, '');
+        if (code.length < 6) { msg.textContent = 'Enter the whole code from the email.'; b.disabled = false; return; }
+        msg.textContent = 'Checking…';
+        await Cloud.verify(email, code);
+        closeModal(); render(); toast('Signed in.');
+        if (S.st.settings.sync.mode === 'cloud') cloudSync(false);
+        return;
+      }
+    } catch (e) {
+      msg.textContent = e.message === 'OFFLINE' ? 'No connection.' : codeRow.classList.contains('hide') ? e.message : 'That code did not work. Check it, or close this and ask for a new one.';
+    }
+    b.disabled = false;
+  },
+  async 'cloud.signout'() {
+    const ok = await confirmDialog('Sign out on this device?', 'Your journal stays here, encrypted, and stops syncing until you sign in again. Nothing is deleted from your account.', 'Sign out');
+    if (!ok) return;
+    await Cloud.signOut(); render(); toast('Signed out.');
+  },
+  async 'cloud.enable'() {
+    const sy = S.st.settings.sync;
+    Object.assign(sy, { mode: 'cloud', cloudRev: 0, cloudDirty: true });
+    await persist(); render();
+    const ok = await cloudSync(false);
+    render(); toast(ok ? 'This profile now syncs by email.' : (S.cloudErr || 'Could not reach the sync service.'));
+  },
+  async 'cloud.disable'() {
+    const ok = await confirmDialog('Stop syncing this profile?', 'The journal stays on this device. The encrypted copy on your account is left where it is.', 'Stop syncing');
+    if (!ok) return;
+    S.st.settings.sync.mode = ''; clearTimeout(cloudTimer);
+    await persist(); render();
+  }
+});
+
+/* Come back to the app, or come back online: catch up. */
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !S.st || S.st.settings.sync.mode !== 'cloud') return;
+  const last = S.st.settings.sync.lastCloud;
+  if (!last || Date.now() - new Date(last).getTime() > 45000) cloudSync(false);
+});
+window.addEventListener('online', () => { if (S.st && S.st.settings.sync.mode === 'cloud') cloudSync(false); });
+
+/* Arrived from an emailed link rather than a typed code. */
+if (Cloud.on()) Cloud.fromLink().then(ok => { if (ok && !S.st) cloudShowList(); });
 
 </script>
 </body>
