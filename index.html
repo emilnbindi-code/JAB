@@ -498,6 +498,23 @@ pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(-
   background:var(--sunk);font-family:var(--m);font-size:12px;text-align:center;text-transform:uppercase}
 .blurred:hover{filter:none}
 
+/* ---------- bots ---------- */
+.sec-h{display:flex;align-items:baseline;gap:10px;margin:22px 2px 10px}
+.sec-h h2{flex:1}
+.bot-av{width:36px;height:36px;flex:none;border-radius:11px;display:grid;place-items:center;background:var(--sunk);
+  border:1px solid var(--line);font-family:var(--m);font-size:12px;font-weight:600;color:var(--dim)}
+.bot.st-working{border-color:color-mix(in srgb,var(--up) 38%,transparent)}
+.bot.st-working .bot-av{background:var(--up-soft);border-color:color-mix(in srgb,var(--up) 32%,transparent)}
+.bot.st-off{opacity:.6}
+.bot.st-error{border-color:color-mix(in srgb,var(--down) 45%,transparent)}
+.spark{display:block;width:100%;height:30px;margin-top:10px}
+.candles{display:block;width:100%;height:auto;border-radius:var(--r-sm);background:var(--sunk)}
+.candles .cax{font-family:var(--m);font-size:10.5px;fill:var(--faint)}
+.candles .clab{font-family:var(--m);font-size:10.5px;font-weight:600;fill:#fff}
+.lg{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.lg.ring{width:9px;height:9px;border-radius:50%;border:2px solid var(--dim);background:none}
+.pos .livegrid{row-gap:10px}
+
 </style>
 </head>
 <body>
@@ -799,7 +816,8 @@ const DEF = {
     sort: 'dateDesc', pageSize: 200,
     columns: ['date', 'instrument', 'direction', 'strategy', 'session', 'r', 'pnl', 'rules']
   }),
-  security: () => ({ autoLockMin: 0, lockOnHide: false })
+  security: () => ({ autoLockMin: 0, lockOnHide: false }),
+  bots: () => ({ url: '', pub: '', feed: '', rkey: '', wkey: '', refresh: 20, staleMin: 5, demo: false })
 };
 
 /* ---------- state ---------- */
@@ -818,7 +836,8 @@ function freshState(name) {
       ui: DEF.ui(), defaults: DEF.defaults(), lists: DEF.lists(),
       risk: DEF.risk(), journal: DEF.journal(), security: DEF.security(),
       metrics: DEF.metrics(), desk: DEF.desk(), engine: DEF.engine(), academy: DEF.academy(),
-      shortcuts: DEF.shortcuts(), reminders: DEF.reminders(), exports: DEF.exports(), prices: DEF.prices()
+      shortcuts: DEF.shortcuts(), reminders: DEF.reminders(), exports: DEF.exports(), prices: DEF.prices(),
+      bots: DEF.bots()
     },
     plan: '',
     trades: [],
@@ -836,7 +855,7 @@ function migrate(st) {
   st.settings = Object.assign(freshState(st.owner || '').settings, st.settings || {});
   st.settings.sync = Object.assign({ pat: '', gistId: '', auto: true, autoPull: true, lastPush: '', lastPull: '' }, st.settings.sync || {});
   for (const k of ['ui', 'defaults', 'lists', 'risk', 'journal', 'security',
-    'metrics', 'desk', 'engine', 'academy', 'shortcuts', 'reminders', 'exports', 'prices'])
+    'metrics', 'desk', 'engine', 'academy', 'shortcuts', 'reminders', 'exports', 'prices', 'bots'])
     st.settings[k] = Object.assign(DEF[k](), st.settings[k] || {});
   if (st.settings.theme && st.settings.ui.theme !== st.settings.theme) st.settings.ui.theme = st.settings.theme;
   st.settings.ai = Object.assign({ key: '', model: 'claude-sonnet-5' }, st.settings.ai || {});
@@ -1140,6 +1159,7 @@ const ICONS = {
   links: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3',
   charts: 'M4 20V10M9 20V4M14 20v-7M19 20V8M2 20h20',
   positions: 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+  bots: 'M12 3v4M9 3h6M5 7h14v12H5zM9 12h.01M15 12h.01M9 16h6M2 12v3M22 12v3',
   lab: 'M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM18 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
   copy: 'M9 9h10v10H9zM5 15H4V4h11v1',
   upload: 'M12 16V4M7 9l5-5 5 5M4 17v2a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-2',
@@ -1394,7 +1414,7 @@ async function commit(fn) { fn && fn(); await persist(); render(); }
    NAVIGATION + SHELL
    ============================================================ */
 const NAV = [
-  { g: 'Trade',   items: [['desk', 'Desk', 'desk'], ['positions', 'Positions', 'positions'], ['trades', 'Trades', 'trades'], ['charts', 'Live charts', 'charts']] },
+  { g: 'Trade',   items: [['desk', 'Desk', 'desk'], ['positions', 'Positions', 'positions'], ['trades', 'Trades', 'trades'], ['charts', 'Live charts', 'charts'], ['bots', 'Bots', 'bots']] },
   { g: 'Test',    items: [['lab', 'AI lab', 'lab'], ['bench', 'Backtest bench', 'bench']] },
   { g: 'System',  items: [['playbook', 'Playbook', 'playbook'], ['rules', 'Rulebook', 'rules'], ['review', 'Reviews', 'review']] },
   { g: 'Learn',   items: [['academy', 'Academy', 'academy'], ['glossary', 'Glossary', 'glossary']] },
@@ -1402,7 +1422,7 @@ const NAV = [
 ];
 const TABS = [['desk', 'Desk', 'desk'], ['positions', 'Open', 'positions'], ['trades', 'Trades', 'trades'], ['charts', 'Charts', 'charts'], ['more', 'More', 'more']];
 const TITLES = {
-  desk: 'Desk', positions: 'Positions', trades: 'Trades', charts: 'Live charts', lab: 'AI lab', bench: 'Backtest bench',
+  desk: 'Desk', positions: 'Positions', trades: 'Trades', charts: 'Live charts', bots: 'Bots', lab: 'AI lab', bench: 'Backtest bench',
   playbook: 'Playbook', rules: 'Rulebook', review: 'Reviews', academy: 'Academy', glossary: 'Glossary',
   tools: 'Tools', links: 'Platforms', settings: 'Settings'
 };
@@ -4955,6 +4975,533 @@ VIEWS.positions = () => {
     after() { refreshQuotes(false); startQuotePolling(); }
   };
 };
+
+
+/* ============================================================
+   BOTS — read-only dashboard for automated strategies
+   A reporter running beside each bot posts its status to a relay.
+   JAB only ever reads that relay. Nothing on this page can open,
+   change or close an order, by design.
+   ============================================================ */
+const BOTS = { data: null, err: '', timer: null, busy: false, tab: 'overview', lastTry: 0 };
+
+const botsSet = () => S.st.settings.bots;
+const botsLinked = () => { const b = botsSet(); return !!(b.url && b.feed && b.rkey); };
+const rndKey = (n = 32) => {
+  const a = new Uint8Array(n); crypto.getRandomValues(a);
+  return [...a].map(x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
+};
+async function sha256Hex(s) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+/* ---------- relay (two POST calls, nothing else) ---------- */
+const Relay = {
+  async call(fn, body, cfg) {
+    const b = cfg || botsSet();
+    const base = String(b.url || '').trim().replace(/\/+$/, '');
+    if (!/^https:\/\//i.test(base) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(base))
+      throw new Error('The relay address has to start with https://');
+    let r;
+    try {
+      r = await fetch(base + '/rest/v1/rpc/' + fn, {
+        method: 'POST', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', ...(b.pub ? { apikey: b.pub, Authorization: 'Bearer ' + b.pub } : {}) },
+        body: JSON.stringify(body)
+      });
+    } catch (e) { throw new Error('Could not reach the relay. Check the address and your connection.'); }
+    if (!r.ok) {
+      let m = ''; try { m = (await r.json()).message || ''; } catch (e) {}
+      throw new Error(r.status === 401 || r.status === 403 ? 'The relay refused the public key.'
+        : r.status === 404 ? 'That relay has no JAB feed functions yet. Run relay.sql on it first.'
+        : m || ('The relay returned ' + r.status + '.'));
+    }
+    return r.json();
+  },
+  read(cfg) { const b = cfg || botsSet(); return this.call('jab_feed_read', { p_feed: b.feed, p_rkey: b.rkey }, cfg); },
+  async claim(cfg) {
+    return this.call('jab_feed_claim', { p_feed: cfg.feed, p_whash: await sha256Hex(cfg.wkey), p_rhash: await sha256Hex(cfg.rkey) }, cfg);
+  }
+};
+
+/* ---------- shape whatever arrived into one predictable object ---------- */
+function botsNorm(raw) {
+  const ch = raw && typeof raw === 'object' ? raw : {};
+  const m = ch.mt5 || {}, t = ch.backtests || {};
+  const p = m.payload && typeof m.payload === 'object' ? m.payload : {};
+  const arr = v => Array.isArray(v) ? v : [];
+  const n = v => { const x = +v; return isFinite(x) ? x : null; };
+  const acc = p.account || {};
+  return {
+    at: m.at ? new Date(m.at).getTime() : 0,
+    btAt: t.at ? new Date(t.at).getTime() : 0,
+    account: {
+      name: String(acc.name || ''), server: String(acc.server || ''), currency: String(acc.currency || 'GBP').slice(0, 3) || 'GBP',
+      balance: n(acc.balance), equity: n(acc.equity), dayPL: n(acc.dayPL), weekPL: n(acc.weekPL), floating: n(acc.floating),
+      algo: acc.algo !== false
+    },
+    bots: arr(p.bots).slice(0, 40).map(b => ({
+      id: String(b.id ?? ''), name: String(b.name || ('Bot ' + (b.id ?? ''))), symbol: String(b.symbol || ''), tf: String(b.tf || ''),
+      state: ['working', 'idle', 'waiting', 'off', 'error'].includes(b.state) ? b.state : 'idle', note: String(b.note || ''),
+      dayPL: n(b.dayPL), weekPL: n(b.weekPL), trades: n(b.trades) || 0, wins: n(b.wins) || 0, open: n(b.open) || 0,
+      curve: arr(b.curve).map(n).filter(v => v !== null).slice(-60)
+    })),
+    positions: arr(p.positions).slice(0, 60).map(x => ({
+      bot: String(x.bot ?? ''), symbol: String(x.symbol || ''), side: x.side === 'sell' ? 'sell' : 'buy', volume: n(x.volume),
+      entry: n(x.entry), sl: n(x.sl) || null, tp: n(x.tp) || null, price: n(x.price), profit: n(x.profit), opened: n(x.opened), digits: n(x.digits)
+    })),
+    deals: arr(p.deals).slice(0, 60).map(x => ({
+      t: n(x.t), bot: String(x.bot ?? ''), symbol: String(x.symbol || ''), side: x.side === 'sell' ? 'sell' : 'buy',
+      volume: n(x.volume), price: n(x.price), profit: n(x.profit)
+    })),
+    equity: arr(p.equity).map(n).filter(v => v !== null).slice(-200),
+    chart: p.chart && Array.isArray(p.chart.bars) ? {
+      symbol: String(p.chart.symbol || ''), tf: String(p.chart.tf || ''), digits: n(p.chart.digits) ?? 2,
+      bars: p.chart.bars.filter(b => Array.isArray(b) && b.length >= 5).map(b => b.map(Number)).slice(-160)
+    } : null,
+    backtests: arr((t.payload || {}).runs).slice(0, 80).map(x => ({
+      id: String(x.id ?? ''), name: String(x.name || 'Backtest'), strategy: String(x.strategy || ''), symbol: String(x.symbol || ''),
+      tf: String(x.tf || ''), from: String(x.from || ''), to: String(x.to || ''),
+      state: ['queued', 'running', 'done', 'failed'].includes(x.state) ? x.state : 'queued',
+      progress: clamp(n(x.progress) || 0, 0, 100), trades: n(x.trades), netR: n(x.netR), expectancy: n(x.expectancy),
+      winRate: n(x.winRate), pf: n(x.pf), maxDD: n(x.maxDD), curve: arr(x.curve).map(n).filter(v => v !== null).slice(-80),
+      note: String(x.note || '')
+    })),
+    batch: (t.payload || {}).batch || null
+  };
+}
+
+/* ---------- sample data, clearly labelled, so the page can be judged before anything is wired ---------- */
+function botsDemo() {
+  let seed = 20261227;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const now = Date.now(), tick = Math.floor(now / 4000);
+  const bars = []; let px = 4096;
+  const t0 = Math.floor(now / 9e5) * 900 - 139 * 900;
+  for (let i = 0; i < 140; i++) {
+    const o = px, d = (rnd() - .47) * 7; const c = o + d;
+    bars.push([t0 + i * 900, o, Math.max(o, c) + rnd() * 3, Math.min(o, c) - rnd() * 3, c]); px = c;
+  }
+  const last = bars[bars.length - 1]; last[4] += Math.sin(tick / 3) * 1.6; last[2] = Math.max(last[2], last[4]); last[3] = Math.min(last[3], last[4]);
+  const price = last[4], entry = bars[118][4], sl = entry - 9.5, tp = entry + 19;
+  const walk = (n, drift, vol) => { const a = []; let v = 0; for (let i = 0; i < n; i++) { v += (rnd() - .5 + drift) * vol; a.push(+v.toFixed(2)); } return a; };
+  const eq = walk(90, .08, 42).map(v => 5000 + v);
+  const run = (i, name, strat, sym, tf, done, tr, net, wr, pf, dd) => {
+    const p = done ? 100 : i === 5 ? clamp((tick * 3) % 104, 2, 100) : 0;
+    return { id: 'd' + i, name, strategy: strat, symbol: sym, tf, from: '2024-01-02', to: '2026-12-18',
+      state: done ? 'done' : i === 5 ? (p >= 100 ? 'done' : 'running') : 'queued', progress: p,
+      trades: done ? tr : null, netR: done ? net : null, expectancy: done ? +(net / tr).toFixed(3) : null,
+      winRate: done ? wr : null, pf: done ? pf : null, maxDD: done ? dd : null, curve: done ? walk(40, net / tr / 1.2, 1.5) : [] };
+  };
+  return botsNorm({
+    mt5: { at: new Date(now - 9000).toISOString(), payload: {
+      account: { name: '***482', server: 'Sample-Demo', currency: 'GBP', balance: 5230.55, equity: 5230.55 + (price - entry) * 2,
+        dayPL: 61.4 + (price - entry) * 2, weekPL: 188.2 + (price - entry) * 2, floating: (price - entry) * 2, algo: true },
+      bots: [
+        { id: '1001', name: 'Gold London breakout', symbol: 'XAUUSD', tf: 'M15', state: 'working', note: 'In a trade, stop at break-even after 1R', dayPL: 44.1, weekPL: 131.6, trades: 14, wins: 8, open: 1, curve: walk(40, .12, 20) },
+        { id: '1002', name: 'NAS100 opening range', symbol: 'NAS100', tf: 'M5', state: 'waiting', note: 'Waiting for the New York open', dayPL: 17.3, weekPL: 92.4, trades: 9, wins: 4, open: 0, curve: walk(40, .06, 24) },
+        { id: '1003', name: 'EURUSD mean reversion', symbol: 'EURUSD', tf: 'H1', state: 'idle', note: 'No setup', dayPL: 0, weekPL: -35.8, trades: 6, wins: 2, open: 0, curve: walk(40, -.05, 15) },
+        { id: '1004', name: 'GBPJPY trend pullback', symbol: 'GBPJPY', tf: 'H4', state: 'off', note: 'Switched off in MT5', dayPL: 0, weekPL: 0, trades: 0, wins: 0, open: 0, curve: [] }
+      ],
+      positions: [{ bot: '1001', symbol: 'XAUUSD', side: 'buy', volume: 0.02, entry, sl, tp, price, profit: (price - entry) * 2, opened: bars[118][0], digits: 2 }],
+      deals: [
+        { t: bars[96][0], bot: '1001', symbol: 'XAUUSD', side: 'buy', volume: 0.02, price: bars[96][4], profit: 38.2 },
+        { t: bars[71][0], bot: '1002', symbol: 'NAS100', side: 'sell', volume: 0.1, price: 21480.5, profit: 17.3 },
+        { t: bars[52][0], bot: '1001', symbol: 'XAUUSD', side: 'sell', volume: 0.02, price: bars[52][4], profit: -19.1 },
+        { t: bars[20][0], bot: '1003', symbol: 'EURUSD', side: 'buy', volume: 0.05, price: 1.0412, profit: -12.4 }
+      ],
+      equity: eq,
+      chart: { symbol: 'XAUUSD', tf: 'M15', digits: 2, bars }
+    } },
+    backtests: { at: new Date(now - 4000).toISOString(), payload: {
+      batch: { name: 'Weekend sweep', started: new Date(now - 26 * 6e4).toISOString() },
+      runs: [
+        run(1, 'London breakout · gold', 'Breakout', 'XAUUSD', '15 min', true, 212, 41.8, 43.4, 1.46, 9.2),
+        run(2, 'Opening range · NAS100', 'Opening range', 'NAS100', '5 min', true, 164, 22.1, 38.4, 1.27, 11.5),
+        run(3, 'EMA pullback · gold', 'Trend pullback', 'XAUUSD', '1 hour', true, 96, 6.3, 35.4, 1.09, 13.8),
+        run(4, 'RSI fade · EURUSD', 'Mean reversion', 'EURUSD', '1 hour', true, 131, -18.6, 49.6, 0.81, 24.1),
+        run(5, 'London breakout · GBPJPY', 'Breakout', 'GBPJPY', '15 min', false),
+        run(6, 'Opening range · US30', 'Opening range', 'US30', '5 min', false),
+        run(7, 'EMA pullback · NAS100', 'Trend pullback', 'NAS100', '1 hour', false)
+      ]
+    } }
+  });
+}
+
+/* ---------- fetching ---------- */
+async function botsLoad(loud) {
+  if (!S.st) return;
+  const b = botsSet();
+  if (b.demo) { BOTS.data = botsDemo(); BOTS.err = ''; botsPaint(); return; }
+  if (!botsLinked() || BOTS.busy) return;
+  BOTS.busy = true; BOTS.lastTry = Date.now();
+  try { BOTS.data = botsNorm(await Relay.read()); BOTS.err = ''; if (loud) toast('Feed refreshed.'); }
+  catch (e) { BOTS.err = e.message; if (loud) toast(e.message); }
+  BOTS.busy = false;
+  botsPaint();
+}
+function botsStart() {
+  clearInterval(BOTS.timer);
+  const b = botsSet();
+  if (!b.demo && !botsLinked()) return;
+  botsLoad();
+  const every = b.demo ? 4 : clamp(+b.refresh || 20, 10, 600);
+  BOTS.timer = setInterval(() => {
+    if (!S.st || S.route !== 'bots') { clearInterval(BOTS.timer); BOTS.timer = null; return; }
+    if (document.hidden) return;
+    botsLoad();
+  }, every * 1000);
+}
+/** Repaint in place so a refresh never throws the page back to the top. */
+function botsPaint() {
+  const el = $('#botsBody');
+  if (!el || !S.st || S.route !== 'bots') return;
+  el.innerHTML = botsBody();
+}
+
+/* ---------- small drawing helpers ---------- */
+const ago = ms => {
+  if (!ms) return 'never';
+  const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 172800 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago';
+};
+const sgnCls = v => v == null ? 'faint' : v > 0 ? 'up' : v < 0 ? 'down' : '';
+const bMoney = (v, cur) => v == null ? '—' : (v > 0 && !S.st.settings.ui.privacy ? '+' : '') + fmtMoney(v, cur);
+function spark(vals, w = 120, h = 30) {
+  if (!vals || vals.length < 2) return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><line x1="0" y1="${h / 2}" x2="${w}" y2="${h / 2}" class="gridline"/></svg>`;
+  const lo = Math.min(...vals), hi = Math.max(...vals), sp = (hi - lo) || 1;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1) * w).toFixed(1)},${(3 + (1 - (v - lo) / sp) * (h - 6)).toFixed(1)}`).join(' ');
+  const col = vals[vals.length - 1] >= vals[0] ? 'var(--up)' : 'var(--down)';
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+const BOT_STATE = {
+  working: ['In a trade', 'win'], waiting: ['Waiting', 'on'], idle: ['Idle', ''], off: ['Off', 'wr'], error: ['Error', 'loss']
+};
+const botName = (d, id) => (d.bots.find(b => b.id === id) || {}).name || (id && id !== '0' ? 'Bot ' + id : 'Manual');
+const px = (v, dg) => v == null ? '—' : v.toFixed(clamp(dg ?? 2, 0, 6));
+
+/* ---------- candles with the bot's own levels drawn on ---------- */
+function botChart(d) {
+  const c = d.chart;
+  if (!c || c.bars.length < 5) return `<div class="empty"><span class="eyebrow">No chart in the feed yet</span>
+    <p>The reporter sends the candles of the chart it is attached to. Attach it to the chart you want to watch.</p></div>`;
+  const narrow = window.innerWidth < 720;
+  const W = narrow ? 440 : 900, H = narrow ? 330 : 380, padR = narrow ? 58 : 70, padT = 14, padB = 22;
+  const bars = c.bars.slice(narrow ? -64 : -130);
+  const pos = d.positions.filter(p => p.symbol === c.symbol);
+  const levels = [];
+  pos.forEach(p => {
+    if (p.entry != null) levels.push([p.entry, 'entry', (p.side === 'buy' ? 'Buy ' : 'Sell ') + px(p.entry, c.digits)]);
+    if (p.sl) levels.push([p.sl, 'sl', 'Stop ' + px(p.sl, c.digits)]);
+    if (p.tp) levels.push([p.tp, 'tp', 'Target ' + px(p.tp, c.digits)]);
+  });
+  let lo = Math.min(...bars.map(b => b[3])), hi = Math.max(...bars.map(b => b[2]));
+  const span0 = (hi - lo) || 1;
+  levels.forEach(([v]) => { if (v > lo - span0 * 1.5 && v < hi + span0 * 1.5) { lo = Math.min(lo, v); hi = Math.max(hi, v); } });
+  const pad = (hi - lo) * .06 || 1; lo -= pad; hi += pad;
+  const cw = (W - padR) / bars.length, bw = Math.max(1.6, cw * .62);
+  const y = v => padT + (1 - (v - lo) / (hi - lo)) * (H - padT - padB);
+  const x = i => i * cw + cw / 2;
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + (hi - lo) * i / 4, yy = y(v);
+    g += `<line class="gridline" x1="0" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}"/><text x="${W - padR + 6}" y="${(yy + 4).toFixed(1)}" class="cax">${px(v, c.digits)}</text>`;
+  }
+  const hhmm = t => { const dt = new Date(t * 1000); return String(dt.getUTCHours()).padStart(2, '0') + ':' + String(dt.getUTCMinutes()).padStart(2, '0'); };
+  const step = Math.ceil(bars.length / (narrow ? 4 : 7));
+  bars.forEach((b, i) => { if (i % step === Math.floor(step / 2)) g += `<text x="${x(i).toFixed(1)}" y="${H - 6}" class="cax" text-anchor="middle">${hhmm(b[0])}</text>`; });
+  let k = '';
+  bars.forEach((b, i) => {
+    const up = b[4] >= b[1], col = up ? 'var(--up)' : 'var(--down)';
+    const top = y(Math.max(b[1], b[4])), bot = y(Math.min(b[1], b[4]));
+    k += `<line x1="${x(i).toFixed(1)}" y1="${y(b[2]).toFixed(1)}" x2="${x(i).toFixed(1)}" y2="${y(b[3]).toFixed(1)}" stroke="${col}" stroke-width="1"/>
+      <rect x="${(x(i) - bw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, bot - top).toFixed(1)}" fill="${col}" rx=".6"/>`;
+  });
+  let lv = '';
+  levels.forEach(([v, kind, label]) => {
+    if (v < lo || v > hi) return;
+    const yy = y(v), col = kind === 'sl' ? 'var(--down)' : kind === 'tp' ? 'var(--up)' : 'var(--accent)';
+    lv += `<line x1="0" y1="${yy.toFixed(1)}" x2="${W - padR}" y2="${yy.toFixed(1)}" stroke="${col}" stroke-width="1.3" ${kind === 'entry' ? '' : 'stroke-dasharray="5 4"'}/>
+      <rect x="4" y="${(yy - 9).toFixed(1)}" width="${label.length * 6.6 + 12}" height="17" rx="5" fill="${col}"/>
+      <text x="10" y="${(yy + 3.5).toFixed(1)}" class="clab">${esc(label)}</text>`;
+  });
+  const t0 = bars[0][0], t1 = bars[bars.length - 1][0];
+  let mk = '';
+  d.deals.filter(z => z.symbol === c.symbol && z.t >= t0 && z.t <= t1 + 1 && z.price != null).forEach(z => {
+    const i = bars.findIndex((b, j) => z.t >= b[0] && (j === bars.length - 1 || z.t < bars[j + 1][0]));
+    if (i < 0) return;
+    const yy = y(clamp(z.price, lo, hi)), win = (z.profit || 0) >= 0;
+    mk += `<circle cx="${x(i).toFixed(1)}" cy="${yy.toFixed(1)}" r="5" fill="var(--surface)" stroke="${win ? 'var(--up)' : 'var(--down)'}" stroke-width="2"><title>Closed ${esc(z.symbol)} ${win ? 'for a gain' : 'for a loss'}</title></circle>`;
+  });
+  const lastC = bars[bars.length - 1][4], ly = y(lastC);
+  const nowTag = `<line x1="0" y1="${ly.toFixed(1)}" x2="${W - padR}" y2="${ly.toFixed(1)}" stroke="var(--txt)" stroke-width=".7" stroke-dasharray="1 4" opacity=".55"/>
+    <rect x="${W - padR + 2}" y="${(ly - 9).toFixed(1)}" width="${padR - 4}" height="17" rx="5" fill="var(--txt)"/>
+    <text x="${W - padR + 6}" y="${(ly + 3.5).toFixed(1)}" class="clab" style="fill:var(--bg)">${px(lastC, c.digits)}</text>`;
+  return `<svg class="candles" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.symbol)} candles with the bot's entry, stop and target">${g}${k}${lv}${mk}${nowTag}</svg>`;
+}
+
+/* ---------- the three tabs ---------- */
+function botsOverview(d) {
+  const a = d.account, cur = a.currency;
+  const working = d.bots.filter(b => b.state === 'working').length;
+  const live = d.bots.filter(b => b.state !== 'off').length;
+  const open = d.positions.reduce((s, p) => s + (p.profit || 0), 0);
+  const eq = d.equity.length > 1 ? d.equity.map(v => v - d.equity[0]) : null;
+  return `
+  <div class="instr">
+    <div class="instr-top"><span class="eyebrow">${esc(a.name || 'Account')}${a.server ? ' · ' + esc(a.server) : ''}</span><div class="spacer"></div>
+      <span class="chip ${working ? 'win' : ''}">${working} working · ${Math.max(0, live - working)} standing by</span></div>
+    <div class="scope" style="height:clamp(120px,22vw,190px)">${eq ? scope(eq.slice(1), { animate: false }) : scope(null)}</div>
+    <div class="readout">
+      <div class="cell"><span class="k">Equity</span><span class="v">${fmtMoney(a.equity, cur)}</span></div>
+      <div class="cell"><span class="k">Balance</span><span class="v">${fmtMoney(a.balance, cur)}</span></div>
+      <div class="cell"><span class="k">Today</span><span class="v ${sgnCls(a.dayPL)}">${bMoney(a.dayPL, cur)}</span></div>
+      <div class="cell"><span class="k">This week</span><span class="v ${sgnCls(a.weekPL)}">${bMoney(a.weekPL, cur)}</span></div>
+      <div class="cell"><span class="k">Open trades</span><span class="v">${d.positions.length}</span></div>
+      <div class="cell"><span class="k">Open result</span><span class="v ${sgnCls(d.positions.length ? open : null)}">${d.positions.length ? bMoney(open, cur) : '—'}</span></div>
+    </div>
+  </div>
+
+  <div class="sec-h"><h2>The crew</h2><span class="tiny faint">${d.bots.length} bot${d.bots.length === 1 ? '' : 's'}</span></div>
+  ${d.bots.length ? `<div class="grid g2">${d.bots.map(b => {
+    const [lab, cls] = BOT_STATE[b.state];
+    const wr = b.trades ? Math.round(b.wins / b.trades * 100) + '%' : '—';
+    return `<div class="pos bot st-${b.state}">
+      <div class="pos-top"><span class="bot-av">${b.state === 'working' ? '<i class="dot-live" style="margin:0"></i>' : esc(b.name.trim().slice(0, 2).toUpperCase())}</span>
+        <span style="flex:1;min-width:0"><span class="nm">${esc(b.name)}</span>
+          <span class="tiny faint">${esc([b.symbol, b.tf, b.id && b.id !== '0' ? '#' + b.id : ''].filter(Boolean).join(' · '))}</span></span>
+        <span class="chip ${cls}">${lab}</span></div>
+      <div class="livegrid">
+        <span><span class="k">Today</span><span class="v ${sgnCls(b.dayPL)}">${bMoney(b.dayPL, cur)}</span></span>
+        <span><span class="k">This week</span><span class="v ${sgnCls(b.weekPL)}">${bMoney(b.weekPL, cur)}</span></span>
+        <span><span class="k">Trades · wins</span><span class="v">${b.trades} · ${wr}</span></span>
+      </div>
+      ${spark(b.curve)}
+      ${b.note ? `<div class="tiny muted" style="margin-top:6px">${esc(b.note)}</div>` : ''}
+    </div>`; }).join('')}</div>`
+    : `<div class="card">${emptyState('No bots reported yet', 'A bot shows up here after its first trade, or as soon as you name it in the reporter settings.', null)}</div>`}
+
+  <div class="sec-h"><h2>Open trades</h2><span class="tiny faint">${d.positions.length || 'none'}</span></div>
+  ${d.positions.length ? `<div class="grid g2">${d.positions.map(p => {
+    const long = p.side === 'buy', dg = p.digits ?? 2;
+    let ladder = `<div class="banner warn" style="margin-top:10px;padding:9px 12px">${icon('rules')}<div>No stop on this trade.</div></div>`;
+    if (p.sl && p.entry != null) {
+      const far = p.tp || (long ? p.entry + Math.abs(p.entry - p.sl) * 2 : p.entry - Math.abs(p.entry - p.sl) * 2);
+      const at = v => clamp((v - p.sl) / ((far - p.sl) || 1) * 100, 0, 100);
+      const pe = at(p.entry), pn = p.price != null ? at(p.price) : null;
+      ladder = `<div class="ladder"><div class="track"></div>
+        ${pn != null ? `<div class="fill" style="left:${Math.min(pe, pn)}%;width:${Math.abs(pn - pe)}%"></div>` : ''}
+        <div class="tick stop" style="left:0%"></div><div class="tick" style="left:${pe}%"></div>
+        ${p.tp ? '<div class="tick tgt" style="left:100%"></div>' : ''}
+        ${pn != null ? `<div class="now" style="left:${pn}%"></div>` : ''}
+        <span class="lbl" style="left:0">${px(p.sl, dg)}</span>
+        ${p.tp ? `<span class="lbl" style="right:0">${px(p.tp, dg)}</span>` : ''}</div>`;
+    }
+    return `<div class="pos">
+      <div class="pos-top"><span style="flex:1;min-width:0"><span class="nm">${esc(p.symbol)}</span>
+        <span class="tiny faint">${esc(botName(d, p.bot))}</span></span>
+        <span class="chip ${long ? 'win' : 'loss'}">${long ? 'Buy' : 'Sell'} ${p.volume ?? ''}</span></div>
+      <div class="livegrid">
+        <span><span class="k">Entry</span><span class="v">${px(p.entry, dg)}</span></span>
+        <span><span class="k">Now</span><span class="v">${px(p.price, dg)}</span></span>
+        <span><span class="k">Result</span><span class="v ${sgnCls(p.profit)}">${bMoney(p.profit, cur)}</span></span>
+      </div>${ladder}</div>`; }).join('')}</div>`
+    : `<div class="card"><p class="small muted" style="margin:0">Nothing open. The bots are flat.</p></div>`}
+
+  ${d.deals.length ? `<div class="sec-h"><h2>Last closed</h2></div>
+  <div class="card" style="padding:6px 10px"><div class="scroll-x"><table class="tbl">
+    <thead><tr><th>When</th><th>Symbol</th><th class="opt">Bot</th><th class="opt">Side</th><th class="num">Result</th></tr></thead>
+    <tbody>${d.deals.slice(0, 12).map(z => `<tr>
+      <td class="mono tiny">${z.t ? new Date(z.t * 1000).toISOString().slice(5, 16).replace('T', ' ') : '—'}</td>
+      <td><strong>${esc(z.symbol)}</strong></td><td class="opt tiny muted">${esc(botName(d, z.bot))}</td>
+      <td class="opt tiny ${z.side === 'buy' ? 'up' : 'down'}">${z.side === 'buy' ? 'Buy' : 'Sell'}</td>
+      <td class="num ${sgnCls(z.profit)}">${bMoney(z.profit, cur)}</td></tr>`).join('')}</tbody></table></div></div>
+  <p class="tiny faint" style="margin:8px 2px 0">Times are the broker's server time.</p>` : ''}`;
+}
+
+function botsChartTab(d) {
+  const c = d.chart;
+  const pos = c ? d.positions.filter(p => p.symbol === c.symbol) : [];
+  return `
+  <div class="card" style="padding:14px 14px 10px">
+    <div class="card-h" style="margin-bottom:8px"><h2>${c ? esc(c.symbol) : 'Live chart'}</h2>
+      ${c ? `<span class="chip">${esc(c.tf)}</span>` : ''}
+      ${c ? `<button class="btn sm ghost" data-act="bots.tv" data-v="${esc(c.symbol)}">Open in Live charts</button>` : ''}</div>
+    ${botChart(d)}
+    <div class="row tiny muted" style="gap:14px;margin-top:8px">
+      <span><i class="lg" style="background:var(--accent)"></i>Entry</span><span><i class="lg" style="background:var(--down)"></i>Stop</span>
+      <span><i class="lg" style="background:var(--up)"></i>Target</span><span><i class="lg ring"></i>Closed trade</span></div>
+  </div>
+  <p class="tiny faint" style="margin:10px 2px 0">${pos.length ? pos.length + ' open trade' + (pos.length === 1 ? '' : 's') + ' on this symbol. ' : 'No open trade on this symbol. '}
+    These are the broker's own candles, sent by the reporter, so the levels line up with what MT5 shows. Watching only: orders are never sent from JAB.</p>`;
+}
+
+function botsTests(d) {
+  const set = S.st.settings, runs = d.backtests;
+  if (!runs.length) return `<div class="card">${emptyState('No backtests in the feed', 'The backtest runner posts each strategy here as it works through the queue, with the result when it finishes.', null)}</div>`;
+  const rank = { running: 0, queued: 1, done: 2, failed: 3 };
+  const list = [...runs].sort((a, b) => rank[a.state] - rank[b.state] || (b.expectancy ?? -9) - (a.expectancy ?? -9));
+  const done = runs.filter(r => r.state === 'done'), running = runs.filter(r => r.state === 'running');
+  const overall = Math.round(runs.reduce((s, r) => s + (r.state === 'done' || r.state === 'failed' ? 100 : r.progress), 0) / runs.length);
+  const best = [...done].sort((a, b) => (b.expectancy ?? -9) - (a.expectancy ?? -9))[0];
+  return `
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-h" style="margin-bottom:10px"><h2>${esc(d.batch?.name || 'Backtest queue')}</h2>
+      <span class="chip ${running.length ? 'on' : overall >= 100 ? 'win' : ''}">${running.length ? '<i class="dot-live"></i>Running' : overall >= 100 ? 'Finished' : 'Queued'}</span></div>
+    <div class="bar ${overall >= 100 ? 'g' : ''}"><i style="width:${overall}%"></i></div>
+    <div class="row tiny muted" style="margin-top:8px;gap:14px"><span>${done.length} of ${runs.length} strategies finished</span>
+      ${best ? `<span>Best so far: <strong style="color:var(--txt)">${esc(best.name)}</strong> at ${fmtR(best.expectancy)} a trade</span>` : ''}
+      <span class="spacer"></span><span>Updated ${ago(d.btAt)}</span></div>
+  </div>
+  <div class="grid g2">${list.map(r => {
+    const chip = r.state === 'running' ? ['on', r.progress > 0 ? 'Running ' + Math.round(r.progress) + '%' : 'Running'] : r.state === 'queued' ? ['', 'Queued'] : r.state === 'failed' ? ['loss', 'Failed'] : null;
+    let verdict = '', vc = '';
+    if (r.state === 'done') {
+      if ((r.trades || 0) < 30) { verdict = 'Too few trades'; vc = 'wr'; }
+      else if ((r.expectancy || 0) <= 0) { verdict = 'Fails'; vc = 'loss'; }
+      else if ((r.trades || 0) < set.minSample) { verdict = 'Small sample'; vc = 'wr'; }
+      else if (r.expectancy > 0.1 && (r.pf || 0) > 1.2) { verdict = 'Candidate'; vc = 'win'; }
+      else { verdict = 'Thin edge'; vc = 'wr'; }
+    }
+    return `<div class="pos">
+      <div class="pos-top"><span style="flex:1;min-width:0"><span class="nm">${esc(r.name)}</span>
+        <span class="tiny faint">${esc([r.strategy, r.symbol, r.tf].filter(Boolean).join(' · '))}</span></span>
+        <span class="chip ${chip ? chip[0] : vc}">${chip ? chip[1] : verdict}</span></div>
+      ${r.state === 'done' ? `<div class="livegrid">
+          <span><span class="k">Net</span><span class="v ${sgnCls(r.netR)}">${fmtR(r.netR, 1)}</span></span>
+          <span><span class="k">Per trade</span><span class="v ${sgnCls(r.expectancy)}">${fmtR(r.expectancy)}</span></span>
+          <span><span class="k">Trades</span><span class="v">${r.trades ?? '—'}</span></span>
+          <span><span class="k">Win rate</span><span class="v">${fmtPct(r.winRate)}</span></span>
+          <span><span class="k">Profit factor</span><span class="v">${r.pf != null ? r.pf.toFixed(2) : '—'}</span></span>
+          <span><span class="k">Max drawdown</span><span class="v down">${r.maxDD != null ? '−' + r.maxDD.toFixed(1) + 'R' : '—'}</span></span>
+        </div>${spark(r.curve)}`
+        : r.state === 'failed' ? `<div class="tiny down">${esc(r.note || 'The run stopped with an error.')}</div>`
+        : `<div class="bar" style="margin:6px 0 4px"><i style="width:${r.state === 'running' ? Math.max(6, r.progress) : 0}%"></i></div>
+           <div class="tiny faint">${r.state === 'running' ? 'Working through ' + esc(r.from || 'the data') + (r.to ? ' to ' + esc(r.to) : '') : 'Waiting its turn'}</div>`}
+      ${r.state === 'done' && r.note ? `<div class="tiny muted" style="margin-top:6px">${esc(r.note)}</div>` : ''}
+    </div>`; }).join('')}</div>
+  <p class="tiny faint" style="margin:10px 2px 0">Same engine and the same fill rules as the AI lab. A result counts as a candidate at ${set.minSample} trades or more, above 0.1R a trade with a profit factor over 1.2. A backtest that passes still has to hold up on a demo account.</p>`;
+}
+
+function botsBody() {
+  const b = botsSet(), d = BOTS.data;
+  if (!b.demo && !botsLinked()) return `
+    <div class="card">
+      <div class="empty" style="padding:30px 12px 18px"><span class="eyebrow">See your bots from any device</span>
+        <p style="max-width:56ch">A small reporter sits beside each bot in MetaTrader 5 and posts its status once a minute: what each bot is doing, open trades with stop and target, results, and the chart. This page reads it. It never sends an order.</p>
+        <div class="row" style="justify-content:center"><button class="btn primary" data-act="bots.connect">Connect a feed</button>
+          <button class="btn" data-act="bots.demo" data-v="1">Look around with sample data</button></div></div>
+    </div>`;
+  if (!d) return `<div class="card">${BOTS.err
+    ? `<div class="banner" style="margin:0">${icon('x')}<div><strong>Could not read the feed.</strong> ${esc(BOTS.err)}</div></div>`
+    : '<p class="small muted" style="margin:0"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:8px"></span>Reading the feed…</p>'}</div>`;
+
+  const staleMs = clamp(+b.staleMin || 5, 2, 120) * 6e4;
+  const stale = !b.demo && d.at && Date.now() - d.at > staleMs;
+  const never = !b.demo && !d.at;
+  const head = b.demo
+    ? `<div class="banner info" style="margin-bottom:16px">${icon('lab')}<div><strong>Sample data.</strong> None of this is your account. It shows what the page looks like once a reporter is connected.
+        <div style="margin-top:8px" class="row"><button class="btn sm primary" data-act="bots.connect">Connect a feed</button><button class="btn sm ghost" data-act="bots.demo" data-v="0">Hide sample data</button></div></div></div>`
+    : never ? `<div class="banner warn" style="margin-bottom:16px">${icon('sync')}<div><strong>Connected, nothing received yet.</strong> Attach the JAB reporter to a chart in MT5 with the four values from the Feed sheet. The first report arrives within a minute.</div></div>`
+    : stale ? `<div class="banner" style="margin-bottom:16px">${icon('x')}<div><strong>No report for ${ago(d.at).replace(' ago', '')}.</strong> MT5 has stopped, the computer it runs on is off or asleep, or it has lost its connection. Bots do not trade while it is down. What you see below is the last report.</div></div>`
+    : !d.account.algo ? `<div class="banner warn" style="margin-bottom:16px">${icon('rules')}<div><strong>Algo trading is switched off in MT5.</strong> The bots are loaded but cannot place trades until it is turned back on.</div></div>`
+    : BOTS.err ? `<div class="banner warn" style="margin-bottom:16px">${icon('sync')}<div>Last refresh failed: ${esc(BOTS.err)} Showing the previous report.</div></div>` : '';
+  const tabs = [['overview', 'Overview'], ['chart', 'Live chart'], ['tests', 'Backtests']];
+  const running = d.backtests.filter(r => r.state === 'running').length;
+  return `${head}
+    <div class="row" style="margin-bottom:16px">
+      <div class="seg">${tabs.map(([v, l]) => `<button class="${BOTS.tab === v ? 'on' : ''}" data-act="bots.tab" data-v="${v}">${l}${v === 'tests' && running ? ' <i class="dot-live" style="margin:0 0 0 4px"></i>' : ''}</button>`).join('')}</div>
+      <div class="spacer"></div>
+      ${b.demo || never ? '' : `<span class="tiny ${stale ? 'down' : 'muted'}">${stale ? '' : '<i class="dot-live"></i>'}Report ${ago(d.at)}</span>`}
+    </div>
+    <div class="${stale ? 'stale' : ''}">${BOTS.tab === 'chart' ? botsChartTab(d) : BOTS.tab === 'tests' ? botsTests(d) : botsOverview(d)}</div>`;
+}
+
+VIEWS.bots = () => ({
+  title: 'Bots',
+  actions: `${botsLinked() || botsSet().demo ? `<button class="btn icon ghost" data-act="bots.refresh" aria-label="Refresh the feed" title="Refresh">${icon('sync')}</button>` : ''}
+            <button class="btn sm" data-act="bots.connect">${icon('settings')} Feed</button>`,
+  html: `<div id="botsBody">${botsBody()}</div>`,
+  after() { botsStart(); }
+});
+
+/* ---------- connect sheet ---------- */
+function botsSheet() {
+  const b = botsSet();
+  const d = { url: b.url, pub: b.pub, feed: b.feed || rndKey(14), rkey: b.rkey || rndKey(32), wkey: b.wkey || rndKey(32), refresh: b.refresh, staleMin: b.staleMin };
+  const ro = (label, name, val) => `<label class="f"><span>${label}</span><span class="row" style="flex-wrap:nowrap;gap:6px">
+    <input name="${name}" value="${esc(val)}" readonly class="mono" style="font-size:12.5px"><button type="button" class="btn icon sm" data-act="bots.copy" data-n="${name}" aria-label="Copy ${label}">${icon('copy')}</button></span></label>`;
+  modal({
+    title: 'Bot feed',
+    body: `<form id="botsForm" class="stack">
+      <p class="small muted" style="margin:0">The reporter in MT5 posts to a relay, and JAB reads the relay. The relay is a free Supabase project with <span class="mono">relay.sql</span> run on it once. One relay can serve several people: each feed has its own ID and keys.</p>
+      ${field('Relay address', inp('url', d.url, 'placeholder="https://yourproject.supabase.co" autocapitalize="off" autocomplete="off" spellcheck="false"'))}
+      ${field('Relay public key', inp('pub', d.pub, 'placeholder="The project\'s anon or publishable key" autocapitalize="off" autocomplete="off" spellcheck="false"'))}
+      <div class="divider" style="margin:4px 0"></div>
+      <span class="eyebrow">The reporter in MT5 needs four of these: relay address, public key, feed ID and write key.</span>
+      ${ro('Feed ID', 'feed', d.feed)}
+      ${ro('Write key (reporter only)', 'wkey', d.wkey)}
+      ${ro('Read key (stays in JAB)', 'rkey', d.rkey)}
+      <div class="fgrid">
+        ${field('Refresh every (seconds)', inp('refresh', d.refresh, 'type="number" min="10" max="600" inputmode="numeric"'))}
+        ${field('Warn when silent for (minutes)', inp('staleMin', d.staleMin, 'type="number" min="2" max="120" inputmode="numeric"'))}
+      </div>
+      <div id="botsMsg" class="tiny muted"></div>
+    </form>`,
+    footer: `${botsLinked() ? '<button class="btn danger" data-act="bots.forget">Disconnect</button>' : ''}<div class="spacer"></div>
+      <button class="btn" data-act="bots.test">Test</button><button class="btn primary" data-act="bots.save">Save and connect</button>`
+  });
+}
+function botsForm() {
+  const v = formData($('#botsForm'));
+  return { url: (v.url || '').trim().replace(/\/+$/, ''), pub: (v.pub || '').trim(), feed: v.feed, rkey: v.rkey, wkey: v.wkey,
+    refresh: clamp(Math.round(+v.refresh) || 20, 10, 600), staleMin: clamp(Math.round(+v.staleMin) || 5, 2, 120) };
+}
+
+Object.assign(A, {
+  'bots.tab'(b) { BOTS.tab = b.dataset.v; botsPaint(); },
+  'bots.refresh'() { botsLoad(true); },
+  'bots.connect'() { botsSheet(); },
+  'bots.tv'(b) { go('charts', { sym: b.dataset.v || '' }); },
+  async 'bots.demo'(b) {
+    botsSet().demo = b.dataset.v === '1'; BOTS.data = null; BOTS.err = '';
+    await persist(); render();
+  },
+  async 'bots.copy'(b) {
+    const el = $('#botsForm [name=' + b.dataset.n + ']'); if (!el) return;
+    try { await navigator.clipboard.writeText(el.value); toast('Copied.'); } catch (e) { el.select(); toast('Select and copy it by hand.'); }
+  },
+  async 'bots.test'() {
+    const cfg = botsForm(), msg = $('#botsMsg');
+    if (!cfg.url || !cfg.pub) { msg.textContent = 'Enter the relay address and its public key first.'; return; }
+    msg.textContent = 'Testing…';
+    try {
+      const d = botsNorm(await Relay.read(cfg));
+      msg.textContent = d.at ? 'Working. Last report ' + ago(d.at) + '.' : 'The relay answers. No report has arrived on this feed yet.';
+    } catch (e) {
+      msg.textContent = /not found|unknown feed|no such feed/i.test(e.message)
+        ? 'The relay answers. This feed has not been created on it yet: press Save and connect.' : e.message;
+    }
+  },
+  async 'bots.save'() {
+    const cfg = botsForm(), msg = $('#botsMsg');
+    if (!cfg.url || !cfg.pub) { msg.textContent = 'Enter the relay address and its public key first.'; return; }
+    msg.textContent = 'Connecting…';
+    try { await Relay.claim(cfg); } catch (e) { msg.textContent = e.message; return; }
+    Object.assign(botsSet(), cfg, { demo: false });
+    BOTS.data = null; BOTS.err = '';
+    await persist(); closeModal(); render();
+    toast('Feed connected. Now attach the reporter in MT5.');
+  },
+  async 'bots.forget'() {
+    const ok = await confirmDialog('Disconnect this feed?', 'JAB stops reading it on this profile. The reporter in MT5 keeps posting until you remove it there.', 'Disconnect');
+    if (!ok) return;
+    Object.assign(botsSet(), { url: '', pub: '', feed: '', rkey: '', wkey: '' });
+    BOTS.data = null; clearInterval(BOTS.timer);
+    await persist(); render();
+  }
+});
 
 </script>
 </body>

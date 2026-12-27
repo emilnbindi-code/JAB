@@ -1,5 +1,5 @@
 /* JAB service worker — app shell offline, never caches your data requests. */
-const V = 'jab-v2';
+const V = 'jab-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {

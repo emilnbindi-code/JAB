@@ -50,6 +50,7 @@ After that: pull down from the top of any page to sync (or press the sync button
 | **Desk** | Equity trace in R, live/backtest toggle, daily loss guardrail, week summary |
 | **Trades** | Full journal with filters, rule checklist per trade, CSV export |
 | **Live charts** | TradingView charts in-app, pinned symbols, symbols pulled from your journal |
+| **Bots** | Read-only view of automated strategies in MT5: what each bot is doing, open trades with stop and target, the broker's candles with those levels drawn on, and backtests as they run |
 | **AI lab** | Describe a strategy in plain English → testable config → real backtest on your own price data |
 | **Backtest bench** | One test = one strategy over one period. Fast entry, verdict against your sample-size bar |
 | **Playbook** | Win rate and expectancy by strategy family, live vs backtest per strategy, plus your trading plan |
@@ -77,6 +78,16 @@ Getting price data: TradingView → right-click the chart → Export chart data.
 **Two limits worth stating.** The engine covers rule-based strategies built from moving averages, RSI, ATR, standard deviation, N-bar highs and lows, session and weekday filters. It cannot test anything discretionary — if you cannot write the rule down precisely, it cannot be tested here or anywhere else. And a config the model wrote is a first draft, not an oracle. Read the assumptions list every time; that is where it quietly decided something you did not.
 
 The API key is yours, stored encrypted with the rest of your journal, sent only to Anthropic, billed to your own account. Everything else in the lab works without one.
+
+## Bots
+
+JAB cannot reach MetaTrader 5 from a browser, so a small reporter (`JABReporter.mq5`) sits in MT5 and posts a status report to a relay about once a minute. The Bots page reads the relay. It is one-way: nothing in JAB can open, change or close an order.
+
+- **Overview** — account figures, one card per bot (grouped by magic number), open trades on a stop-to-target ladder, last closed trades.
+- **Live chart** — the candles of the chart the reporter is attached to, with entry, stop and target lines and a marker for each closed trade.
+- **Backtests** — the queue posted by the backtest runner: queued, running, finished, with the result and a verdict against your sample-size bar.
+
+Connect it under Bots → Feed. The feed settings are stored encrypted with the rest of the journal, so they sync to your other devices. A red banner appears when no report has arrived for five minutes, which means MT5 or the computer it runs on has stopped. "Look around with sample data" shows the page with made-up figures before anything is connected.
 
 ## Settings
 
@@ -116,4 +127,4 @@ Fifteen sections. Every control changes real behaviour rather than just storing 
 - App name: search `const APP = {` near the top of the script in `index.html`.
 - Colours and fonts: the `:root` block at the top of the stylesheet. Every colour in the app comes from those tokens, including the light theme underneath it.
 - Starter rules, platforms and glossary terms: the `SEED CONTENT` section.
-- After changing anything, bump `const V = 'jab-v1'` in `sw.js` or returning visitors will keep the cached old version.
+- After changing anything, bump `const V` in `sw.js` (now `'jab-v3'`) or returning visitors will keep the cached old version.
