@@ -784,7 +784,7 @@ const Gist = {
    The journal is sealed with the passphrase on this device before it leaves, exactly as with the gist.
    The server stores ciphertext against the signed-in account and hands back a revision number, which
    is what lets two devices merge their changes instead of one overwriting the other. */
-const CLOUD = { url: 'https://lewtswremsypdxfaxick.supabase.co', key: 'sb_publishable_ki-FnTMnxbYVHpMIek227g_mWK8YXJV', first: false };   // first: offer email sign-in before the GitHub token on a new device
+const CLOUD = { url: 'https://lewtswremsypdxfaxick.supabase.co', key: 'sb_publishable_ki-FnTMnxbYVHpMIek227g_mWK8YXJV', first: true };   // first: offer email sign-in before the GitHub token on a new device
 K.cloud = 'jab.cloud';
 
 const Cloud = {
@@ -5814,15 +5814,15 @@ function cloudLockBody(mode, ctx, list) {
     <form id="cloudEmailForm" class="stack">
       ${field('Email', `<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(ctx.email || '')}" autofocus>`)}
       <div class="tiny down" id="lockErr"></div>
-      <button class="btn primary block" type="submit">Email me a sign-in link</button>
+      <button class="btn primary block" type="submit">Email me a code</button>
       ${list.length ? `<button type="button" class="btn ghost block" data-act="mode" data-mode="pick">Profiles on this device</button>` : ''}
       <button type="button" class="btn ghost block" data-act="mode" data-mode="connect" style="font-size:13px">Use a GitHub token instead</button>
       <button type="button" class="btn ghost block" data-act="mode" data-mode="skip" style="font-size:13px">Set up without syncing</button>
     </form>`;
-  if (mode === 'code') return `<p class="lock-sub">A sign-in email is on its way to <strong>${esc(ctx.email)}</strong>. It can take a minute, and it may be in spam.</p>
-    <p class="tiny muted" style="margin:-4px 0 14px;line-height:1.6">Open the link in it on this device and you are in. If the link opens somewhere else, such as Safari when JAB is on your Home Screen, press and hold the link, copy it, and paste it below. If the email shows a code, type that.</p>
+  if (mode === 'code') return `<p class="lock-sub">A code is on its way to <strong>${esc(ctx.email)}</strong>. It can take a minute, and it may be in spam.</p>
+    <p class="tiny muted" style="margin:-4px 0 14px;line-height:1.6">Type the code from the email. Opening the link in the email on this device works too, and so does pasting that link here.</p>
     <form id="cloudCodeForm" class="stack">
-      ${field('Link or code from the email', `<input name="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="Paste the link, or type the code" autofocus>`)}
+      ${field('Code from the email', `<input name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" autofocus style="font-family:var(--m);letter-spacing:.2em;font-size:19px;text-align:center">`)}
       <div class="tiny down" id="lockErr"></div>
       <button class="btn primary block" type="submit">Sign in</button>
       <button type="button" class="btn ghost block" data-act="cloud.back" data-email="${esc(ctx.email)}">Use a different email</button>
@@ -5862,16 +5862,16 @@ function cloudLockWire(mode, ctx, err) {
     if (!okEmail(email)) return err('Enter your email address.');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Sending…';
     try { await Cloud.sendCode(email); Device.skip(false); renderLock('code', { email }); }
-    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : /not authorized/i.test(ex.message) ? 'Email sign-in is not open to this address yet.' : ex.message); btn.disabled = false; btn.textContent = 'Email me a sign-in link'; }
+    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : /not authorized/i.test(ex.message) ? 'Email sign-in is not open to this address yet.' : ex.message); btn.disabled = false; btn.textContent = 'Email me a code'; }
   });
   $('#cloudCodeForm')?.addEventListener('submit', async e => {
     e.preventDefault(); err('');
     if (Cloud.session()) return cloudShowList();          // the link was opened in this browser already
     const code = cloudEntry(formData(e.target).code);
-    if (!code) return err('Open the link in the email, or paste it here.');
+    if (!code) return err('Enter the whole code from the email.');
     const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking…';
     try { await Cloud.verify(ctx.email, code); await cloudShowList(); }
-    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : 'That did not work. A link only works once and runs out after an hour: go back and ask for a new one.'); btn.disabled = false; btn.textContent = 'Sign in'; }
+    catch (ex) { err(ex.message === 'OFFLINE' ? 'No connection.' : 'That did not work. A code only works once and runs out after an hour: go back and ask for a new one.'); btn.disabled = false; btn.textContent = 'Sign in'; }
   });
   $('#cloudRestoreForm')?.addEventListener('submit', async e => {
     e.preventDefault(); err('');
@@ -5921,7 +5921,7 @@ function cloudSettingsCard(sy) {
     <div class="card" style="margin-bottom:16px">
       <div class="card-h"><h2>Email sync</h2><div class="spacer"></div>
         <span class="chip ${on && s ? 'win' : on ? 'wr' : ''}">${on && s ? 'On' : on ? 'Signed out' : 'Off'}</span></div>
-      <p class="small muted" style="margin:0 0 14px">Sign in with a link sent to your email, no GitHub token. The journal is encrypted with your passphrase before it leaves this device. Changes made on two devices are merged record by record, so one never overwrites the other.</p>
+      <p class="small muted" style="margin:0 0 14px">Sign in with a code sent to your email, no GitHub token. The journal is encrypted with your passphrase before it leaves this device. Changes made on two devices are merged record by record, so one never overwrites the other.</p>
       ${S.cloudErr && on ? `<div class="banner warn" style="margin-bottom:12px">${icon('sync')}<div>${esc(S.cloudErr)}</div></div>` : ''}
       ${!s ? `<div class="row"><button class="btn primary" data-act="cloud.signin">Sign in with email</button></div>`
         : `${opt('Signed in', esc(s.email || 'this device'), `<button class="btn sm" data-act="cloud.signout">Sign out</button>`)}
@@ -5937,12 +5937,12 @@ function cloudSignInSheet(email) {
   modal({
     title: 'Sign in with email',
     body: `<form id="cloudSheet" class="stack">
-      <p class="small muted" style="margin:0">We email you a sign-in link. There is no password to remember, and your passphrase is still what encrypts the journal.</p>
+      <p class="small muted" style="margin:0">We email you a code. There is no password to remember, and your passphrase is still what encrypts the journal.</p>
       ${field('Email', `<input type="email" name="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(email || '')}">`)}
-      <div id="cloudCodeRow" class="hide">${field('Link or code from the email', `<input name="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="Paste the link, or type the code">`)}</div>
+      <div id="cloudCodeRow" class="hide">${field('Code from the email', `<input name="code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" style="font-family:var(--m);letter-spacing:.2em;font-size:19px;text-align:center">`)}</div>
       <div id="cloudMsg" class="tiny muted"></div>
     </form>`,
-    footer: `<div class="spacer"></div><button class="btn primary" data-act="cloud.step" id="cloudStep">Email me a sign-in link</button>`
+    footer: `<div class="spacer"></div><button class="btn primary" data-act="cloud.step" id="cloudStep">Email me a code</button>`
   });
 }
 
@@ -5958,12 +5958,12 @@ Object.assign(A, {
         msg.textContent = 'Sending…';
         await Cloud.sendCode(email);
         codeRow.classList.remove('hide'); f.querySelector('[name=email]').readOnly = true;
-        b.textContent = 'Sign in'; msg.textContent = 'Sent. Open the link in the email on this device, then press Sign in. If it opens in another app, copy the link and paste it above.';
+        b.textContent = 'Sign in'; msg.textContent = 'Sent. It can take a minute, and it may be in spam. Type the code from the email, then press Sign in.';
         f.querySelector('[name=code]').focus();
       } else {
         const code = cloudEntry(v.code);
         if (!Cloud.session()) {
-          if (!code) { msg.textContent = 'Open the link in the email first, or paste it above.'; b.disabled = false; return; }
+          if (!code) { msg.textContent = 'Enter the whole code from the email.'; b.disabled = false; return; }
           msg.textContent = 'Checking…';
           await Cloud.verify(email, code);
         }
@@ -5973,7 +5973,7 @@ Object.assign(A, {
       }
     } catch (e) {
       msg.textContent = e.message === 'OFFLINE' ? 'No connection.' : /not authorized/i.test(e.message) ? 'Email sign-in is not open to this address yet.'
-        : codeRow.classList.contains('hide') ? e.message : 'That did not work. A link only works once and runs out after an hour: close this and ask for a new one.';
+        : codeRow.classList.contains('hide') ? e.message : 'That did not work. A code only works once and runs out after an hour: close this and ask for a new one.';
     }
     b.disabled = false;
   },
