@@ -28,13 +28,16 @@ The token is stored on the device rather than inside your encrypted journal, bec
 
 ## Email sync
 
-The newer way to sync, and the one to give friends: sign in with an emailed code, no GitHub token. It is switched on by putting a Supabase project's address and public key into `const CLOUD` near the top of the script in `index.html` (and running `sync.sql` on that project once). While `CLOUD` is empty the app behaves exactly as before and only offers the gist.
+The newer way to sync: sign in with a link sent to your email, no GitHub token. It runs on a Supabase project whose address and public key sit in `const CLOUD` near the top of the script in `index.html`. Empty the two values and the app goes back to offering only the gist.
 
 - **Still encrypted with your passphrase.** The journal is sealed on the device before it leaves. The server stores ciphertext against your account, so whoever runs the project cannot read a trade. Lose the passphrase and the data is gone, the same as with the gist.
 - **Merges instead of overwriting.** Every record carries the time it last changed. When two devices have both changed things, each record keeps its later edit, a deletion beats an older edit, and settings merge one by one. The gist replaces the whole journal with whichever copy is newer.
 - **Runs by itself.** A few seconds after a change, when you unlock, when you come back to the app and when the connection returns. Offline edits wait and go up later.
-- **New device:** open JAB, enter your email, type the code, pick the journal, enter the passphrase.
+- **Signing in.** Enter your email and open the link that arrives. If the link opens in a different app from the one JAB is running in (Safari, when JAB is on an iPhone Home Screen), copy the link and paste it into JAB instead.
+- **New device:** sign in, pick the journal, enter the passphrase.
 - **Moving an existing journal over:** Settings → Sync → Email sync → Sign in, then Turn on. Do this on the device with the most complete copy. On every other device, sign in and open the email copy, then delete the old profile there, otherwise that device keeps a second, separate journal.
+
+**Who can sign in.** Until the project has its own mail sender (Supabase → Authentication → Emails → SMTP Settings), Supabase only emails members of the project's own team, two messages an hour. That is enough for the owner to use it. Friends need the mail sender set up first. Once it is, set `first: true` in `const CLOUD` and a new device is offered email sign-in before the GitHub token.
 
 The gist method stays available underneath for anyone who prefers it. A profile uses one or the other, not both.
 
