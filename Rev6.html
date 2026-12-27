@@ -5725,7 +5725,8 @@ VIEWS.bots = () => ({
 /* ---------- connect sheet ---------- */
 function botsSheet() {
   const b = botsSet();
-  const d = { url: b.url, pub: b.pub, feed: b.feed || rndKey(14), rkey: b.rkey || rndKey(32), wkey: b.wkey || rndKey(32), refresh: b.refresh, staleMin: b.staleMin };
+  // With email sync configured the same project carries the bot feed, so start from its address and public key.
+  const d = { url: b.url || (Cloud.on() ? CLOUD.url : ''), pub: b.pub || (Cloud.on() ? CLOUD.key : ''), feed: b.feed || rndKey(14), rkey: b.rkey || rndKey(32), wkey: b.wkey || rndKey(32), refresh: b.refresh, staleMin: b.staleMin };
   const ro = (label, name, val) => `<label class="f"><span>${label}</span><span class="row" style="flex-wrap:nowrap;gap:6px">
     <input name="${name}" value="${esc(val)}" readonly class="mono" style="font-size:12.5px"><button type="button" class="btn icon sm" data-act="bots.copy" data-n="${name}" aria-label="Copy ${label}">${icon('copy')}</button></span></label>`;
   modal({
