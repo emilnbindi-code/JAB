@@ -514,6 +514,10 @@ pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(-
 .lg{display:inline-block;width:10px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .lg.ring{width:9px;height:9px;border-radius:50%;border:2px solid var(--dim);background:none}
 .pos .livegrid{row-gap:10px}
+.btlog{font:12px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:220px;overflow:auto;color:var(--dim);overscroll-behavior:contain}
+.btlog>div{padding:1px 0;overflow-wrap:anywhere}
+.btlog>div:first-child{color:var(--txt)}
+.btlog .t{color:var(--faint);margin-right:10px}
 
 </style>
 </head>
@@ -5318,7 +5322,10 @@ const Relay = {
   read(cfg) { const b = cfg || botsSet(); return this.call('jab_feed_read', { p_feed: b.feed, p_rkey: b.rkey }, cfg); },
   async claim(cfg) {
     return this.call('jab_feed_claim', { p_feed: cfg.feed, p_whash: await sha256Hex(cfg.wkey), p_rhash: await sha256Hex(cfg.rkey) }, cfg);
-  }
+  },
+  /* Backtests only: ask the relay to start the runner, and ask how that went. Still nothing here reaches MT5. */
+  runStart(mode) { const b = botsSet(); return this.call('jab_backtest_start', { p_feed: b.feed, p_wkey: b.wkey, p_mode: mode }); },
+  runCheck() { const b = botsSet(); return this.call('jab_backtest_check', { p_feed: b.feed, p_wkey: b.wkey }); }
 };
 
 /* ---------- shape whatever arrived into one predictable object ---------- */
@@ -5365,7 +5372,8 @@ function botsNorm(raw) {
       winRate: n(x.winRate), pf: n(x.pf), maxDD: n(x.maxDD), curve: arr(x.curve).map(n).filter(v => v !== null).slice(-80),
       note: String(x.note || '')
     })),
-    batch: (t.payload || {}).batch || null
+    batch: (t.payload || {}).batch || null,
+    log: arr((t.payload || {}).log).slice(-150).map(x => ({ t: x && x.t ? new Date(x.t).getTime() : 0, m: String((x && x.m) || '').slice(0, 240) })).filter(x => x.m)
   };
 }
 
@@ -5413,6 +5421,12 @@ function botsDemo() {
     } },
     backtests: { at: new Date(now - 4000).toISOString(), payload: {
       batch: { name: 'Weekend sweep', started: new Date(now - 26 * 6e4).toISOString() },
+      log: [[26 * 60, 'Started "Weekend sweep": 7 strategies to run.'], [25 * 60, 'Loaded data/XAUUSD_15m.csv: 48,210 candles.'],
+        [21 * 60, 'London breakout · gold: finished in 212.4s. 212 trades, net +41.8R, +0.197R a trade.'],
+        [15 * 60, 'Opening range · NAS100: finished in 344.0s. 164 trades, net +22.1R, +0.135R a trade.'],
+        [9 * 60, 'EMA pullback · gold: finished in 301.7s. 96 trades, net +6.3R, +0.066R a trade.'],
+        [3 * 60, 'RSI fade · EURUSD: finished in 356.2s. 131 trades, net -18.6R, -0.142R a trade.'],
+        [170, 'London breakout · GBPJPY: running.']].map(([ago, m]) => ({ t: new Date(now - ago * 1000).toISOString(), m })),
       runs: [
         run(1, 'London breakout · gold', 'Breakout', 'XAUUSD', '15 min', true, 212, 41.8, 43.4, 1.46, 9.2),
         run(2, 'Opening range · NAS100', 'Opening range', 'NAS100', '5 min', true, 164, 22.1, 38.4, 1.27, 11.5),
@@ -5443,12 +5457,71 @@ function botsStart() {
   const b = botsSet();
   if (!b.demo && !botsLinked()) return;
   botsLoad();
+  if (BOTS.tab === 'tests') btCheck();
   const every = b.demo ? 4 : clamp(+b.refresh || 20, 10, 600);
   BOTS.timer = setInterval(() => {
     if (!S.st || S.route !== 'bots') { clearInterval(BOTS.timer); BOTS.timer = null; return; }
     if (document.hidden) return;
-    botsLoad();
-  }, every * 1000);
+    // A backtest log is worth watching closely: refresh every five seconds while a run is live or was just asked for.
+    const due = !b.demo && (BT.fastUntil > Date.now() || btActive(BOTS.data)) ? 5 : every;
+    if (Date.now() - BOTS.lastTry >= due * 1000 - 400) botsLoad();
+  }, Math.min(every, 5) * 1000);
+}
+
+/* ---------- starting a backtest run from here ----------
+   Only on a feed whose relay has a runner linked to it. JAB sends "start" or "continue" to the relay with the
+   feed's write key; the relay holds the GitHub key and presses the button. Nothing here can reach MT5. */
+const BT = { linked: null, ask: null, busy: false, fastUntil: 0, checked: 0 };
+const btCan = () => { const b = botsSet(); return !b.demo && botsLinked() && !!b.wkey; };
+function btActive(d) {
+  if (!d || !d.backtests.length || (d.batch && d.batch.finished)) return false;
+  return d.backtests.some(r => r.state === 'running' || r.state === 'queued') && Date.now() - d.btAt < 25 * 6e4;
+}
+/** Does this feed have a runner behind it, and how did the last request go? Quiet on relays that have no such thing. */
+async function btCheck() {
+  if (!btCan() || Date.now() - BT.checked < 3000) return;
+  BT.checked = Date.now();
+  let r;
+  try { r = await Relay.runCheck(); } catch (e) { if (BT.linked === null) BT.linked = false; botsPaint(); return; }
+  BT.linked = !!r.linked;
+  if (BT.ask && BT.ask.state === 'sent') {
+    if (r.state === 'accepted') { BT.ask.state = 'accepted'; BT.ask.tries = 0; }
+    else if (r.state === 'refused') { BT.ask.state = 'refused'; BT.ask.msg = 'GitHub did not start it: ' + (r.reason || 'no reason given') + '.'; }
+    else if ((BT.ask.tries = (BT.ask.tries || 0) + 1) < 8) setTimeout(btCheck, 4000);
+    else { BT.ask.state = 'refused'; BT.ask.msg = 'No answer from GitHub after half a minute. Try again shortly.'; }
+  }
+  botsPaint();
+}
+function btControls(d) {
+  if (!btCan() || !BT.linked) return '';
+  const runs = d.backtests, active = btActive(d);
+  const left = runs.filter(r => r.state !== 'done').length;
+  const a = BT.ask;
+  // Once the run this request started shows up in the feed, the note has done its job.
+  if (a && a.state === 'accepted' && d.batch && new Date(d.batch.started).getTime() > a.at - 5000) BT.ask = null;
+  else if (a && a.state === 'accepted' && Date.now() - a.at > 3 * 6e4) {
+    a.state = 'refused';
+    a.msg = 'GitHub started the run but nothing has arrived from it. Open the run on GitHub: the FEED_ID or WRITE_KEY secret is probably missing or mistyped.';
+  }
+  const note = !BT.ask ? ''
+    : BT.ask.state === 'asking' ? '<span class="tiny muted"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:6px"></span>Asking the runner…</span>'
+    : BT.ask.state === 'sent' ? '<span class="tiny muted"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:6px"></span>Sent. Waiting for GitHub to accept it…</span>'
+    : BT.ask.state === 'accepted' ? '<span class="tiny up">Accepted. The queue appears here in about a minute.</span>'
+    : `<span class="tiny down">${esc(BT.ask.msg)}</span>`;
+  const wait = BT.busy || active || (BT.ask && (BT.ask.state === 'asking' || BT.ask.state === 'sent' || BT.ask.state === 'accepted'));
+  return `<div class="row" style="margin-bottom:14px;gap:8px">
+    <button class="btn primary sm" data-act="bots.run" data-v="start" ${wait ? 'disabled' : ''}>${runs.length ? 'Run everything again' : 'Start run'}</button>
+    ${runs.length && left && !active ? `<button class="btn sm" data-act="bots.run" data-v="continue" ${wait ? 'disabled' : ''}>Continue (${left} left)</button>` : ''}
+    ${active && !BT.ask ? '<span class="tiny muted">A run is in progress.</span>' : note}
+  </div>`;
+}
+function btLog(d, gap = 'margin-bottom:16px') {
+  if (!d.log.length) return '';
+  const hms = t => t ? new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+  return `<div class="card" style="${gap}">
+    <div class="card-h" style="margin-bottom:8px"><h2>Log</h2><span class="tiny muted">${btActive(d) ? '<i class="dot-live"></i>Live, ' : ''}newest first</span></div>
+    <div class="btlog">${[...d.log].reverse().map(l => `<div><span class="t">${hms(l.t)}</span>${esc(l.m)}</div>`).join('')}</div>
+  </div>`;
 }
 /** Repaint in place so a refresh never throws the page back to the top. */
 function botsPaint() {
@@ -5636,25 +5709,29 @@ function botsChartTab(d) {
     These are the broker's own candles, sent by the reporter, so the levels line up with what MT5 shows. Watching only: orders are never sent from JAB.</p>`;
 }
 
+const b_demo = () => !!botsSet().demo;
 function botsTests(d) {
   const set = S.st.settings, runs = d.backtests;
-  if (!runs.length) return `<div class="card">${emptyState('No backtests in the feed', 'The backtest runner posts each strategy here as it works through the queue, with the result when it finishes.', null)}</div>`;
+  if (!runs.length) return `${btControls(d)}<div class="card">${emptyState('No backtests in the feed', 'The backtest runner posts each strategy here as it works through the queue, with the result when it finishes.', null)}</div>${btLog(d, 'margin-top:16px')}`;
   const rank = { running: 0, queued: 1, done: 2, failed: 3 };
   const list = [...runs].sort((a, b) => rank[a.state] - rank[b.state] || (b.expectancy ?? -9) - (a.expectancy ?? -9));
   const done = runs.filter(r => r.state === 'done'), running = runs.filter(r => r.state === 'running');
-  const overall = Math.round(runs.reduce((s, r) => s + (r.state === 'done' || r.state === 'failed' ? 100 : r.progress), 0) / runs.length);
+  const overall = Math.round(runs.reduce((s, r) => s + (r.state === 'done' || r.state === 'failed' ? 100 : r.state === 'running' ? Math.min(r.progress, 95) : 0), 0) / runs.length);
   const best = [...done].sort((a, b) => (b.expectancy ?? -9) - (a.expectancy ?? -9))[0];
-  return `
+  // A run that stopped reporting with work left was cut off (cancelled, timed out, or the runner fell over).
+  const cut = !b_demo() && overall < 100 && !btActive(d);
+  return `${btControls(d)}
   <div class="card" style="margin-bottom:16px">
     <div class="card-h" style="margin-bottom:10px"><h2>${esc(d.batch?.name || 'Backtest queue')}</h2>
-      <span class="chip ${running.length ? 'on' : overall >= 100 ? 'win' : ''}">${running.length ? '<i class="dot-live"></i>Running' : overall >= 100 ? 'Finished' : 'Queued'}</span></div>
+      <span class="chip ${cut ? 'wr' : running.length ? 'on' : overall >= 100 ? 'win' : ''}">${cut ? 'Stopped early' : running.length ? '<i class="dot-live"></i>Running' : overall >= 100 ? 'Finished' : 'Queued'}</span></div>
     <div class="bar ${overall >= 100 ? 'g' : ''}"><i style="width:${overall}%"></i></div>
     <div class="row tiny muted" style="margin-top:8px;gap:14px"><span>${done.length} of ${runs.length} strategies finished</span>
       ${best ? `<span>Best so far: <strong style="color:var(--txt)">${esc(best.name)}</strong> at ${fmtR(best.expectancy)} a trade</span>` : ''}
       <span class="spacer"></span><span>Updated ${ago(d.btAt)}</span></div>
   </div>
+  ${btLog(d)}
   <div class="grid g2">${list.map(r => {
-    const chip = r.state === 'running' ? ['on', r.progress > 0 ? 'Running ' + Math.round(r.progress) + '%' : 'Running'] : r.state === 'queued' ? ['', 'Queued'] : r.state === 'failed' ? ['loss', 'Failed'] : null;
+    const chip = r.state === 'failed' ? ['loss', 'Failed'] : r.state === 'done' ? null : cut ? ['wr', 'Not run'] : r.state === 'running' ? ['on', r.progress > 0 ? 'Running ' + Math.round(r.progress) + '%' : 'Running'] : ['', 'Queued'];
     let verdict = '', vc = '';
     if (r.state === 'done') {
       if ((r.trades || 0) < 30) { verdict = 'Too few trades'; vc = 'wr'; }
@@ -5676,8 +5753,8 @@ function botsTests(d) {
           <span><span class="k">Max drawdown</span><span class="v down">${r.maxDD != null ? '−' + r.maxDD.toFixed(1) + 'R' : '—'}</span></span>
         </div>${spark(r.curve)}`
         : r.state === 'failed' ? `<div class="tiny down">${esc(r.note || 'The run stopped with an error.')}</div>`
-        : `<div class="bar" style="margin:6px 0 4px"><i style="width:${r.state === 'running' ? Math.max(6, r.progress) : 0}%"></i></div>
-           <div class="tiny faint">${r.state === 'running' ? 'Working through ' + esc(r.from || 'the data') + (r.to ? ' to ' + esc(r.to) : '') : 'Waiting its turn'}</div>`}
+        : `<div class="bar" style="margin:6px 0 4px"><i style="width:${r.state === 'running' && !cut ? Math.max(6, r.progress) : 0}%"></i></div>
+           <div class="tiny faint">${cut ? 'Not finished: the run stopped before reaching it' : r.state === 'running' ? 'Working through ' + esc(r.from || 'the data') + (r.to ? ' to ' + esc(r.to) : '') : 'Waiting its turn'}</div>`}
       ${r.state === 'done' && r.note ? `<div class="tiny muted" style="margin-top:6px">${esc(r.note)}</div>` : ''}
     </div>`; }).join('')}</div>
   <p class="tiny faint" style="margin:10px 2px 0">Same engine and the same fill rules as the AI lab. A result counts as a candidate at ${set.minSample} trades or more, above 0.1R a trade with a profit factor over 1.2. A backtest that passes still has to hold up on a demo account.</p>`;
@@ -5702,12 +5779,12 @@ function botsBody() {
   const head = b.demo
     ? `<div class="banner info" style="margin-bottom:16px">${icon('lab')}<div><strong>Sample data.</strong> None of this is your account. It shows what the page looks like once a reporter is connected.
         <div style="margin-top:8px" class="row"><button class="btn sm primary" data-act="bots.connect">Connect a feed</button><button class="btn sm ghost" data-act="bots.demo" data-v="0">Hide sample data</button></div></div></div>`
-    : never ? `<div class="banner warn" style="margin-bottom:16px">${icon('sync')}<div><strong>Connected, nothing received yet.</strong> Attach the JAB reporter to a chart in MT5 with the four values from the Feed sheet. The first report arrives within a minute.</div></div>`
+    : never ? `<div class="banner warn" style="margin-bottom:16px">${icon('sync')}<div><strong>Connected, nothing received yet.</strong> Attach the JAB reporter to a chart in MT5 with the Feed ID and Write key from the Feed sheet. The first report arrives within a minute.</div></div>`
     : stale ? `<div class="banner" style="margin-bottom:16px">${icon('x')}<div><strong>No report for ${ago(d.at).replace(' ago', '')}.</strong> MT5 has stopped, the computer it runs on is off or asleep, or it has lost its connection. Bots do not trade while it is down. What you see below is the last report.</div></div>`
     : !d.account.algo ? `<div class="banner warn" style="margin-bottom:16px">${icon('rules')}<div><strong>Algo trading is switched off in MT5.</strong> The bots are loaded but cannot place trades until it is turned back on.</div></div>`
     : BOTS.err ? `<div class="banner warn" style="margin-bottom:16px">${icon('sync')}<div>Last refresh failed: ${esc(BOTS.err)} Showing the previous report.</div></div>` : '';
   const tabs = [['overview', 'Overview'], ['chart', 'Live chart'], ['tests', 'Backtests']];
-  const running = d.backtests.filter(r => r.state === 'running').length;
+  const running = btActive(d) || (b.demo && d.backtests.some(r => r.state === 'running')) ? 1 : 0;
   return `${head}
     <div class="row" style="margin-bottom:16px">
       <div class="seg">${tabs.map(([v, l]) => `<button class="${BOTS.tab === v ? 'on' : ''}" data-act="bots.tab" data-v="${v}">${l}${v === 'tests' && running ? ' <i class="dot-live" style="margin:0 0 0 4px"></i>' : ''}</button>`).join('')}</div>
@@ -5739,7 +5816,7 @@ function botsSheet() {
       ${field('Relay address', inp('url', d.url, 'placeholder="https://yourproject.supabase.co" autocapitalize="off" autocomplete="off" spellcheck="false"'))}
       ${field('Relay public key', inp('pub', d.pub, 'placeholder="The project\'s anon or publishable key" autocapitalize="off" autocomplete="off" spellcheck="false"'))}
       <div class="divider" style="margin:4px 0"></div>
-      <span class="eyebrow">The reporter in MT5 needs four of these: relay address, public key, feed ID and write key.</span>
+      <span class="eyebrow">The reporter in MT5 and the backtest runner need two of these: the feed ID and the write key.</span>
       ${ro('Feed ID', 'feed', d.feed)}
       ${ro('Write key (reporter only)', 'wkey', d.wkey)}
       ${ro('Read key (stays in JAB)', 'rkey', d.rkey)}
@@ -5760,7 +5837,18 @@ function botsForm() {
 }
 
 Object.assign(A, {
-  'bots.tab'(b) { BOTS.tab = b.dataset.v; botsPaint(); },
+  'bots.tab'(b) { BOTS.tab = b.dataset.v; botsPaint(); if (BOTS.tab === 'tests') btCheck(); },
+  async 'bots.run'(b) {
+    if (BT.busy || !btCan()) return;
+    const mode = b.dataset.v === 'continue' ? 'continue' : 'start';
+    BT.busy = true; BT.ask = { mode, state: 'asking', at: Date.now(), msg: '' }; botsPaint();
+    try {
+      await Relay.runStart(mode);
+      BT.ask.state = 'sent'; BT.fastUntil = Date.now() + 4 * 6e4; BT.checked = 0;
+      setTimeout(btCheck, 3500);
+    } catch (e) { BT.ask.state = 'refused'; BT.ask.msg = e.message.charAt(0).toUpperCase() + e.message.slice(1) + (/[.!?]$/.test(e.message) ? '' : '.'); }
+    BT.busy = false; botsPaint();
+  },
   'bots.refresh'() { botsLoad(true); },
   'bots.connect'() { botsSheet(); },
   'bots.tv'(b) { go('charts', { sym: b.dataset.v || '' }); },
