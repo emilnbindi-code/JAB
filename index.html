@@ -5352,6 +5352,7 @@ function botsNorm(raw) {
       volume: n(x.volume), price: n(x.price), profit: n(x.profit)
     })),
     equity: arr(p.equity).map(n).filter(v => v !== null).slice(-200),
+    eas: arr(p.eas).slice(0, 40).map(x => ({ name: String(x.name || ''), symbol: String(x.symbol || ''), tf: String(x.tf || '') })).filter(x => x.name),
     chart: p.chart && Array.isArray(p.chart.bars) ? {
       symbol: String(p.chart.symbol || ''), tf: String(p.chart.tf || ''), digits: n(p.chart.digits) ?? 2,
       bars: p.chart.bars.filter(b => Array.isArray(b) && b.length >= 5).map(b => b.map(Number)).slice(-160)
@@ -5560,6 +5561,8 @@ function botsOverview(d) {
   </div>
 
   <div class="sec-h"><h2>The crew</h2><span class="tiny faint">${d.bots.length} bot${d.bots.length === 1 ? '' : 's'}</span></div>
+  ${d.eas.length ? `<p class="tiny muted" style="margin:-4px 2px 10px">Loaded in MT5 now: ${d.eas.map(e => `<strong style="color:var(--txt);font-weight:500">${esc(e.name)}</strong> on ${esc(e.symbol)} ${esc(e.tf)}`).join(' · ')}</p>`
+    : (BOTS.data && !botsSet().demo && d.at ? '<p class="tiny warn" style="margin:-4px 2px 10px">No trading bot is attached to a chart in MT5 right now.</p>' : '')}
   ${d.bots.length ? `<div class="grid g2">${d.bots.map(b => {
     const [lab, cls] = BOT_STATE[b.state];
     const wr = b.trades ? Math.round(b.wins / b.trades * 100) + '%' : '—';
@@ -5576,7 +5579,7 @@ function botsOverview(d) {
       ${spark(b.curve)}
       ${b.note ? `<div class="tiny muted" style="margin-top:6px">${esc(b.note)}</div>` : ''}
     </div>`; }).join('')}</div>`
-    : `<div class="card">${emptyState('No bots reported yet', 'A bot shows up here after its first trade, or as soon as you name it in the reporter settings.', null)}</div>`}
+    : `<div class="card">${emptyState('No bots reported yet', 'A bot gets a card here after its first trade in the last 30 days, or as soon as you name it in the reporter settings.', null)}</div>`}
 
   <div class="sec-h"><h2>Open trades</h2><span class="tiny faint">${d.positions.length || 'none'}</span></div>
   ${d.positions.length ? `<div class="grid g2">${d.positions.map(p => {
