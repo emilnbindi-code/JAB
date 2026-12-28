@@ -4519,6 +4519,10 @@ function computeInds(bars, defs) {
       case 'highest': out[d.id] = EXTREME(bars.map(b => b.h), p, true); break;
       case 'lowest': out[d.id] = EXTREME(bars.map(b => b.l), p, false); break;
       case 'stdev': out[d.id] = STDEV(a, p); break;
+      // Internal bar strength: where the close sits in the bar's own range, 0 at the low, 1 at the high.
+      case 'ibs': out[d.id] = bars.map(b => b.h > b.l ? (b.c - b.l) / (b.h - b.l) : 0.5); break;
+      // The source as it was `period` bars ago, so a rule can compare a bar with the one before it.
+      case 'prev': out[d.id] = a.map((_, i) => i >= p ? a[i - p] : null); break;
       default: out[d.id] = a;
     }
   }
@@ -4608,9 +4612,17 @@ function runBacktest(bars, cfg, symbol) {
       const isLong = pending.dir === 'Long';
       const base = E.fill === 'sameClose' ? bars[pending.i].c : b.o;
       const fill = base + (isLong ? spread / 2 : -spread / 2);
-      const dist = stopDist(pending.i, fill, isLong);
+      let dist = stopDist(pending.i, fill, isLong);
       if (!isFinite(dist) || dist <= 0) { pending = null; continue; }
-      const stop = isLong ? fill - dist : fill + dist;
+      let stop = isLong ? fill - dist : fill + dist;
+      // stop.anchor "signalClose": the stop sits that far from the close of the bar that gave the signal,
+      // and risk is measured from the price actually paid, the way a bot placing the order would see it.
+      if (String(stopCfg.anchor || '').toLowerCase() === 'signalclose') {
+        const ref = bars[pending.i].c;
+        stop = isLong ? ref - dist : ref + dist;
+        dist = isLong ? fill - stop : stop - fill;
+        if (!(dist > 0)) { pending = null; continue; }   // opened beyond its own stop: no trade
+      }
       let target = null;
       const tt = String(tgtCfg.type || 'r').toLowerCase(), tv = +tgtCfg.value || 2;
       if (tt === 'r') target = isLong ? fill + dist * tv : fill - dist * tv;
@@ -4625,7 +4637,8 @@ function runBacktest(bars, cfg, symbol) {
       let exit = null, why = '', ambiguous = false;
       const hitStop = isLong ? b.l <= pos.stop : b.h >= pos.stop;
       const hitTgt = pos.target != null && (isLong ? b.h >= pos.target : b.l <= pos.target);
-      if (hitStop && hitTgt) {
+      if (pos.exitNext) { exit = b.o; why = pos.exitNext; }   // a rule said "out" on the last closed bar: leave at this open
+      else if (hitStop && hitTgt) {
         ambiguous = true; ambiguousCount++;
         if (E.ambiguous === 'target') { exit = pos.target; why = 'target (ambiguous bar)'; }
         else { exit = pos.stop; why = 'stop (ambiguous bar)'; }
@@ -4656,6 +4669,13 @@ function runBacktest(bars, cfg, symbol) {
       if (String(trailCfg.type).toLowerCase() === 'atr') {
         const t = (atrTrail[i] || 0) * (+trailCfg.value || 2);
         if (t > 0) pos.stop = isLong ? Math.max(pos.stop, b.c - t) : Math.min(pos.stop, b.c + t);
+      }
+      // Rule exits, read on this closed bar and acted on at the next open (no look-ahead):
+      // exitLong / exitShort leave when ANY of their conditions is true; exitAfterBars leaves after that many bars.
+      const xc = isLong ? cfg.exitLong : cfg.exitShort;
+      if (i < bars.length - 1) {
+        if (xc && xc.length && xc.some(c => condTrue(c, bars, ind, i))) pos.exitNext = 'rule exit';
+        else if (cfg.exitAfterBars && i - pos.i + 1 >= cfg.exitAfterBars) pos.exitNext = 'time exit';
       }
     }
 
