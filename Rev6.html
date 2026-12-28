@@ -518,6 +518,8 @@ pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(-
 .btlog>div{padding:1px 0;overflow-wrap:anywhere}
 .btlog>div:first-child{color:var(--txt)}
 .btlog .t{color:var(--faint);margin-right:10px}
+/* Chrome on Android only honours this on the root element. Without it a downward swipe reloads the page, which locks the journal. */
+html{overscroll-behavior-y:none}
 
 </style>
 </head>
@@ -5501,7 +5503,7 @@ function btControls(d) {
   if (a && a.state === 'accepted' && d.batch && new Date(d.batch.started).getTime() > a.at - 5000) BT.ask = null;
   else if (a && a.state === 'accepted' && Date.now() - a.at > 3 * 6e4) {
     a.state = 'refused';
-    a.msg = 'GitHub started the run but nothing has arrived from it. Open the run on GitHub: the FEED_ID or WRITE_KEY secret is probably missing or mistyped.';
+    a.msg = 'GitHub started the run but nothing has arrived from it. It stopped early: the run on GitHub (repository, Actions tab) shows why.';
   }
   const note = !BT.ask ? ''
     : BT.ask.state === 'asking' ? '<span class="tiny muted"><span class="spin" style="display:inline-block;vertical-align:-2px;margin-right:6px"></span>Asking the runner…</span>'
