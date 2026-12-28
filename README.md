@@ -146,4 +146,8 @@ Fifteen sections. Every control changes real behaviour rather than just storing 
 
 ## Trade controls (off by default)
 
-The Bots page only watches unless trade controls are switched on in two places: Bots, Feed, Trade controls in JAB, and the `AllowControl` input on the reporter in MT5. With both on, JAB can close one trade, or close everything and pause the bots, and later resume them. Each press asks for confirmation, the reporter carries it out within a few seconds, and the page shows what MT5 answered. There is no command that opens a trade or moves a stop, and a command that is not collected within 90 seconds is thrown away.
+The Bots page only watches unless trade controls are switched on in two places: Bots, Feed, Trade controls in JAB, and the `AllowControl` input on the reporter in MT5. With both on, JAB can close one trade, or close everything and pause the bots, and later resume them. Each press asks for confirmation, the reporter carries it out within a few seconds, and the page shows what MT5 answered. These commands cannot open a trade or move a stop, and a command that is not collected within 90 seconds is thrown away.
+
+## Order entry (off by default)
+
+With trade controls on, a second switch in Bots, Feed turns on order entry, with limits you set there: the most money at risk per order, the largest size, the most trades open at once, the most orders a day, and the markets an order may name. The Overview then has a New order button for a buy or sell at the market. Every order needs a stop, a fresh unlock (fingerprint or passphrase) and a confirmation that shows the whole order. The reporter works out the size in MT5 from the money at risk. On a real-money account it refuses to open anything unless `AllowLiveOrders` is switched on in MT5.
