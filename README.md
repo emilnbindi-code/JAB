@@ -143,3 +143,7 @@ Fifteen sections. Every control changes real behaviour rather than just storing 
 - Colours and fonts: the `:root` block at the top of the stylesheet. Every colour in the app comes from those tokens, including the light theme underneath it.
 - Starter rules, platforms and glossary terms: the `SEED CONTENT` section.
 - After changing anything, bump `const V` in `sw.js` (now `'jab-v3'`) or returning visitors will keep the cached old version.
+
+## Trade controls (off by default)
+
+The Bots page only watches unless trade controls are switched on in two places: Bots, Feed, Trade controls in JAB, and the `AllowControl` input on the reporter in MT5. With both on, JAB can close one trade, or close everything and pause the bots, and later resume them. Each press asks for confirmation, the reporter carries it out within a few seconds, and the page shows what MT5 answered. There is no command that opens a trade or moves a stop, and a command that is not collected within 90 seconds is thrown away.
