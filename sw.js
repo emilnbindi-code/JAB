@@ -24,6 +24,9 @@ self.addEventListener('fetch', e => {
   if (url.hostname === 'api.github.com' || url.hostname.endsWith('youtube.com') ||
       url.hostname.endsWith('youtube-nocookie.com') || url.hostname.endsWith('ytimg.com')) return;
 
+  // Downloads (the MT5 reporter, the relay files) always come fresh from the network and are never cached.
+  if (url.origin === location.origin && /\/(mt5|relay)\//.test(url.pathname)) return;
+
   // Navigations: network first so a deploy is picked up, cache as the offline fallback.
   if (req.mode === 'navigate') {
     e.respondWith(

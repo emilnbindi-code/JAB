@@ -521,6 +521,96 @@ pre.code{background:var(--sunk);border:1px solid var(--line);border-radius:var(-
 /* Chrome on Android only honours this on the root element. Without it a downward swipe reloads the page, which locks the journal. */
 html{overscroll-behavior-y:none}
 
+/* ---------- academy: guides, the animated stage, the trainer ---------- */
+.gst{display:block;width:100%;max-width:560px;height:auto;margin:0 auto 14px;border-radius:var(--r-sm);background:var(--sunk);border:1px solid var(--line)}
+.gst text{font-family:var(--f);font-size:11.5px;fill:var(--txt)}
+.gst .glab{font-size:10.5px;fill:var(--dim);text-anchor:middle}
+.gst .gmono{font-family:var(--m);font-size:10px;letter-spacing:-.02em}
+.gst .gdimt{fill:var(--dim)} .gst .gb{font-weight:600} .gst .gmid{text-anchor:middle} .gst .gsm{font-size:10.5px}
+.gst .gval{fill:var(--accent)}
+.gst .gn rect{fill:var(--surface);stroke:var(--line-2);stroke-width:1.2}
+.gst .gn path{fill:none;stroke:var(--faint);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gst .gn.on rect{fill:var(--accent-soft);stroke:var(--accent)} .gst .gn.on path{stroke:var(--accent)}
+.gst .gn.on .glab{fill:var(--txt)}
+.gst .glink{fill:none;stroke:var(--line-2);stroke-width:1.4;stroke-dasharray:3 5}
+.gst .glink.on{stroke:var(--accent);stroke-dasharray:none;opacity:.55}
+.gst .gpk{fill:var(--accent);opacity:0}
+.gst .gpanel{fill:var(--surface);stroke:var(--line)}
+.gst .gcard{fill:var(--raised);stroke:var(--line-2)}
+.gst .gfile{fill:var(--raised);stroke:var(--line-2)}
+.gst .gbtn{fill:var(--accent)} .gst .gbtnt{fill:#fff;font-weight:600;text-anchor:middle}
+.gst .gring{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+.gst .gokc{fill:var(--up-soft);stroke:var(--up)}
+.gst .gs{fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gst .gs-up{stroke:var(--up)} .gst .gs-acc{stroke:var(--accent)} .gst .gs-dim{stroke:var(--faint)} .gst .gs-down{stroke:var(--down)}
+.gst .gdash{stroke-dasharray:3 4}
+.gst .gup{fill:var(--up)} .gst .gdown{fill:var(--down)} .gst .gacc{fill:var(--accent)} .gst .gzone{fill:var(--accent-soft)}
+.gst .gokp{fill:var(--up-soft);stroke:var(--up)} .gst .goktx{fill:var(--up);font-weight:600}
+.gst .gdngp{fill:var(--down-soft);stroke:var(--down)} .gst .gdngt{fill:var(--down);font-weight:600}
+.gst .gpop{transform-box:fill-box;transform-origin:center}
+.gst .gdraw{stroke-dasharray:1;stroke-dashoffset:0}
+@keyframes gIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes gFade{from{opacity:0}}
+@keyframes gPop{from{opacity:0;transform:scale(.55)}}
+@keyframes gFrom{from{opacity:0;transform:translate(var(--fx,0),var(--fy,0))}18%{opacity:1}}
+@keyframes gDraw{from{stroke-dashoffset:1}}
+@keyframes gDot{0%{transform:translate(0,0);opacity:0}8%{opacity:1}45%{transform:translate(var(--dx),0);opacity:1}52%,100%{transform:translate(var(--dx),0);opacity:0}}
+@keyframes gPulse{0%{opacity:.75;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.16,1.5)}}
+@keyframes gOff{from{fill:var(--raised);stroke:var(--line-2)}}
+@keyframes gRed{from{fill:var(--down)}}
+@media(prefers-reduced-motion:reduce){.gst *{animation:none!important}}
+
+.gd h2{font-size:19px;line-height:1.3}
+.gd-body{font-size:14.5px;line-height:1.62;color:var(--dim)}
+.gd-body p{margin:0 0 10px} .gd-body strong{color:var(--txt);font-weight:600}
+.gd-body ol,.gd-body ul{margin:0 0 10px;padding-left:20px} .gd-body li{margin:0 0 6px}
+.gd-body .mono{color:var(--txt);font-size:12.5px;overflow-wrap:anywhere}
+.gd-body .kvr{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.gd-body .kvr input{flex:1;min-width:0;font-family:var(--m);font-size:12.5px}
+.gd-nav{margin-top:14px;gap:8px}
+.gd-dots{display:flex;gap:5px;align-items:center}
+.gd-dots i{width:7px;height:7px;border-radius:50%;background:var(--line-2)}
+.gd-dots i.on{background:var(--accent)} .gd-dots i.done{background:var(--up)}
+.gd-list button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);
+  padding:11px 2px;color:var(--txt);font:inherit;font-size:14px;cursor:pointer}
+.gd-list button .n{font-family:var(--m);font-size:12px;color:var(--faint);width:18px;flex:none}
+.gd-list button.cur{color:var(--accent)}
+.stage-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.stage-row:first-of-type{border-top:0}
+.stage-row .n{width:24px;height:24px;flex:none;border-radius:50%;display:grid;place-items:center;font-family:var(--m);font-size:12px;
+  background:var(--sunk);border:1px solid var(--line-2);color:var(--dim)}
+.stage-row .n.done{background:var(--up);border-color:var(--up);color:var(--bg)}
+.stage-row .tx{flex:1;min-width:0}
+.stage-row .tx strong{display:block;font-size:14.5px}
+.stage-row .tx span{display:block;font-size:13px;color:var(--dim);margin-top:2px}
+.stage-row .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+
+.trc{display:block;width:100%;max-width:720px;height:auto;margin:0 auto;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r-sm)}
+.trc text{font-family:var(--m);font-size:9.5px;fill:var(--faint)}
+.trc .up{fill:var(--up);stroke:var(--up)} .trc .dn{fill:var(--down);stroke:var(--down)}
+.trc .l200{fill:none;stroke:var(--accent);stroke-width:1.4} .trc .l5{fill:none;stroke:var(--warn);stroke-width:1.2;stroke-dasharray:3 3}
+.trc .lstop{stroke:var(--down);stroke-width:1.1;stroke-dasharray:4 3} .trc .lent{stroke:var(--dim);stroke-width:1;stroke-dasharray:2 4}
+.trc .tstop{fill:var(--down)} .trc .t200{fill:var(--accent)} .trc .t5{fill:var(--warn)}
+.trc .hl{fill:var(--accent-soft)} .trc .ib{fill:var(--faint);opacity:.55} .trc .ib.sig{fill:var(--accent);opacity:1}
+.trc .th{stroke:var(--line-2);stroke-width:1;stroke-dasharray:3 4} .trc .grid{stroke:var(--line);stroke-width:1}
+.trc .mk-in{fill:var(--up)} .trc .mk-out{fill:var(--warn)} .trc .mk-stop{fill:var(--down)}
+.trc .trnew{animation:gFade .35s var(--ease) both}
+.trcap{margin:10px 0;padding:11px 13px;border-radius:var(--r-sm);background:var(--surface);border:1px solid var(--line);
+  border-left:3px solid var(--accent);font-size:14px;line-height:1.55;min-height:66px}
+.trcap.good{border-left-color:var(--up)} .trcap.warn{border-left-color:var(--warn)} .trcap.bad{border-left-color:var(--down)} .trcap.idle{border-left-color:var(--line-2);color:var(--dim)}
+.tract{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tract .btn.big{flex:1;min-width:132px;padding:13px 12px;font-size:15px}
+.trrule{display:flex;gap:9px;align-items:flex-start;padding:7px 0;font-size:13.5px;border-top:1px solid var(--line)}
+.trrule:first-of-type{border-top:0}
+.trrule .tk{width:18px;height:18px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;margin-top:1px;
+  background:var(--sunk);border:1px solid var(--line-2);color:var(--faint)}
+.trrule .tk.y{background:var(--up-soft);border-color:var(--up);color:var(--up)}
+.trrule span.v{display:block;font-family:var(--m);font-size:11.5px;color:var(--faint);margin-top:1px}
+.qopt{display:block;width:100%;text-align:left;padding:10px 12px;margin:6px 0 0;border-radius:var(--r-xs);border:1px solid var(--line-2);
+  background:var(--surface);color:var(--txt);font:inherit;font-size:14px;cursor:pointer}
+.qopt.on{border-color:var(--accent);background:var(--accent-soft)}
+.qopt.right{border-color:var(--up);background:var(--up-soft)} .qopt.wrong{border-color:var(--down);background:var(--down-soft)}
+
 </style>
 </head>
 <body>
@@ -2805,6 +2895,7 @@ async function ytTitle(url) {
 
 VIEWS.academy = () => {
   const st = S.st;
+  const extra = acadRoute(); if (extra) return extra;
   if (S.params.pl) return playlistView(S.params.pl);
   const allV = st.playlists.flatMap(p => p.videos);
   const done = allV.filter(v => v.done).length;
@@ -2813,7 +2904,7 @@ VIEWS.academy = () => {
   return {
     title: 'Academy',
     actions: `<button class="btn primary" data-act="pl.new">${icon('plus')} New module</button>`,
-    html: `
+    html: `${acadTabs('videos')}
     <div class="card" style="margin-bottom:14px">
       <div class="card-h"><span class="eyebrow">Overall progress</span><div class="spacer"></div>
         <span class="mono ${pct === 100 && allV.length ? 'up' : ''}">${done} / ${allV.length}</span></div>
@@ -6150,6 +6241,637 @@ Object.assign(A, {
     await persist(); render();
   }
 });
+
+/* ============================================================
+   ACADEMY: guides with an animated stage, training centre, exam centre
+   Guides and lessons are part of the app, the same for every profile. Only progress is saved.
+   ============================================================ */
+const acSet = () => { const a = S.st.settings.academy; a.guides = a.guides || {}; a.train = a.train || {}; return a; };
+const ACAD_TABS = [['videos', 'Modules'], ['guides', 'Guides'], ['train', 'Training'], ['exams', 'Exams']];
+function acadTabs(tab) {
+  return `<div class="row" style="margin-bottom:14px"><div class="seg">${ACAD_TABS.map(([v, l]) =>
+    `<button class="${tab === v ? 'on' : ''}" data-act="acad.tab" data-v="${v}">${l}</button>`).join('')}</div></div>`;
+}
+function acadRoute() {
+  const t = S.params.tab;
+  if (!t || t === 'videos') return null;
+  if (S.params.run && TR.cur) return trainerView();
+  if (S.params.g && GUIDES[S.params.g]) return guideView(S.params.g);
+  if (t === 'guides') return guidesHome();
+  if (t === 'train') return trainHome();
+  if (t === 'exams') return S.params.x && TR_STRATS[S.params.x] ? examQuiz(S.params.x) : examsHome();
+  return null;
+}
+
+/* ---------- the animated stage: one small scene per step, drawn in code ---------- */
+const gA = (n, d, t = .55, extra = '') => `style="${extra}animation:${n} ${t}s var(--ease) ${d}s both"`;
+const G_X = { j: 56, r: 180, m: 304 };
+/** The strip along the top: JAB, the relay, MT5. `on` lights nodes, `flow` sends packets along [from, to, delay]. */
+function gPipe(on, flow = []) {
+  const ic = {
+    j: 'M-6 -10h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2h-12a2 2 0 0 1-2-2v-16a2 2 0 0 1 2-2zM-2 6h4',
+    r: 'M-7 6h13a5 5 0 0 0 1-9.9A7 7 0 0 0-6.6-2 4.5 4.5 0 0 0-7 6z',
+    m: 'M-11 -8h22v14h-22zM-4 10h8M0 6v4' };
+  const lab = { j: 'JAB', r: 'Relay', m: 'MT5 on a PC' };
+  const lit = (a, b) => flow.some(f => (f[0] === a && f[1] === b) || (f[0] === b && f[1] === a));
+  return `<path class="glink${lit('j', 'r') ? ' on' : ''}" d="M79 30H157"/><path class="glink${lit('r', 'm') ? ' on' : ''}" d="M203 30H281"/>
+    ${['j', 'r', 'm'].map(k => `<g class="gn${on.includes(k) ? ' on' : ''}" transform="translate(${G_X[k]} 30)"><rect x="-19" y="-19" width="38" height="38" rx="12"/><path d="${ic[k]}"/><text y="34" class="glab">${lab[k]}</text></g>`).join('')}
+    ${flow.map(([a, b, d]) => { const right = G_X[b] > G_X[a]; return `<circle class="gpk" cx="${G_X[a] + (right ? 23 : -23)}" cy="30" r="3.6" style="--dx:${right ? 78 : -78}px;animation:gDot 1.6s linear ${d}s infinite"/>`; }).join('')}`;
+}
+const gPanel = '<rect class="gpanel" x="14" y="78" width="332" height="180" rx="12"/>';
+function gCandle(x, o, c, h, l, d) {
+  const up = c < o;   // screen y: smaller is higher
+  return `<g ${gA('gFade', d, .3)}><path class="gs ${up ? 'gs-up' : 'gs-down'}" stroke-width="1.4" d="M${x} ${h}V${l}"/><rect class="${up ? 'gup' : 'gdown'}" x="${x - 4}" y="${Math.min(o, c)}" width="8" height="${Math.max(2, Math.abs(c - o))}" rx="1.5"/></g>`;
+}
+const G_SCENES = {
+  need: () => gPipe(['j', 'r', 'm']) + gPanel + ['A computer running MetaTrader 5', 'JAB open on that computer', 'Your broker login (a demo is fine)', 'About fifteen minutes'].map((t, i) => {
+    const y = 106 + i * 38;
+    return `<g ${gA('gIn', .3 + i * .45)}><circle cx="42" cy="${y}" r="9.5" class="gokc"/><path class="gs gs-up" d="M38 ${y}l3 3.2 5.2-6"/><text x="62" y="${y + 4}">${t}</text></g>`; }).join(''),
+  feed: () => gPipe(['j', 'r'], [['j', 'r', 2.6]]) + gPanel + '<text x="30" y="103" class="gb">Bot feed</text>' +
+    [['Feed ID', 'k7f2m9 ......'], ['Write key', 'p3x8 ........ ....'], ['Read key', 'w6d1 ........ ....']].map(([l, v], i) => {
+      const y = 114 + i * 34;
+      return `<g ${gA('gIn', .3 + i * .4)}><rect class="gcard" x="30" y="${y}" width="262" height="26" rx="7"/><text x="40" y="${y + 17}" class="gdimt gsm">${l}</text><text x="112" y="${y + 17}" class="gmono">${v}</text>
+        <rect class="gcard" x="298" y="${y}" width="26" height="26" rx="7"/><path class="gs gs-dim" stroke-width="1.3" d="M308 ${y + 10}h8v8h-8zM305 ${y + 15}v-8h8"/></g>`; }).join('') +
+    `<g class="gpop" ${gA('gPop', 1.7, .4)}><rect class="gbtn" x="180" y="222" width="144" height="27" rx="8"/><text x="252" y="240" class="gbtnt">Save and connect</text></g>
+     <rect class="gring gpop" x="180" y="222" width="144" height="27" rx="8" style="animation:gPulse 1.6s ease-out 2.3s infinite"/>`,
+  files: () => gPipe(['m']) + gPanel + '<text x="30" y="103" class="gdimt">MQL5 &#8250; <tspan style="fill:var(--txt);font-weight:600">Experts</tspan></text>' +
+    '<path class="gcard" d="M30 122a6 6 0 0 1 6-6h52l10 10h226a6 6 0 0 1 6 6v108a6 6 0 0 1-6 6H36a6 6 0 0 1-6-6z" opacity=".55"/>' +
+    ['JABReporter.mq5', 'JABReporterKeys.mqh', 'JABReporterOptions.mqh'].map((n, i) => {
+      const y = 138 + i * 33;
+      return `<g ${gA('gFrom', .4 + i * .55, .7, '--fx:0px;--fy:-64px;')}><rect class="gfile" x="46" y="${y}" width="268" height="25" rx="6"/><path class="gs gs-acc" stroke-width="1.3" d="M57 ${y + 6}h6l3 3v10h-9z"/><text x="76" y="${y + 16.5}" class="gmono">${n}</text></g>`; }).join(''),
+  keys: () => gPipe(['j', 'm']) + gPanel + `<rect class="gcard" x="26" y="90" width="308" height="104" rx="8"/>
+    <text x="36" y="107" class="gmono gdimt">JABReporterKeys.mqh</text><path class="gs gs-dim" stroke-width="1" d="M26 115h308"/>
+    <text x="36" y="140" class="gmono gdimt">#define JAB_FEED_ID</text><text x="36" y="168" class="gmono gdimt">#define JAB_WRITE_KEY</text>
+    <text x="184" y="140" class="gmono gval" ${gA('gFrom', 1.0, .8, '--fx:-126px;--fy:84px;')}>"k7f2m9......"</text>
+    <text x="184" y="168" class="gmono gval" ${gA('gFrom', 2.0, .8, '--fx:-40px;--fy:56px;')}>"p3x8........"</text>
+    <g ${gA('gIn', .2)}><rect class="gcard" x="26" y="212" width="74" height="24" rx="12"/><text x="63" y="228" class="gsm gmid">Feed ID</text>
+      <rect class="gcard" x="108" y="212" width="82" height="24" rx="12"/><text x="149" y="228" class="gsm gmid">Write key</text></g>
+    <g class="gpop" ${gA('gPop', 3.1, .4)}><rect class="gokp" x="206" y="211" width="128" height="26" rx="8"/><text x="270" y="228" class="gsm gmid goktx">Compile: 0 errors</text></g>`,
+  allow: () => gPipe(['m', 'r'], [['m', 'r', 3.0]]) + gPanel + `<text x="30" y="103" class="gdimt">Tools &#8250; Options &#8250; <tspan style="fill:var(--txt);font-weight:600">Expert Advisors</tspan></text>
+    <rect x="32" y="120" width="19" height="19" rx="5" class="gcard"/><path class="gs gs-up gdraw" pathLength="1" d="M36.5 129.5l4 4 7-8" ${gA('gDraw', .8, .4)}/>
+    <text x="62" y="134">Allow WebRequest for listed URL</text>
+    <g ${gA('gIn', 1.5)}><rect class="gcard" x="32" y="154" width="296" height="28" rx="7"/><text x="42" y="172" class="gmono gval">${esc(guideRelay().replace(/^(https:\/\/.{9}).*(\.supabase\.co)$/, '$1...$2'))}</text></g>
+    <g class="gpop" ${gA('gPop', 2.4, .4)}><rect class="gbtn" x="262" y="208" width="66" height="27" rx="8"/><text x="295" y="226" class="gbtnt">OK</text></g>`,
+  attach: () => {
+    const c = [[150, 138, 132, 154], [138, 146, 134, 150], [146, 130, 126, 150], [130, 124, 118, 134], [124, 136, 120, 140], [136, 128, 124, 140], [128, 114, 110, 132], [114, 120, 108, 124], [120, 104, 100, 124], [104, 110, 98, 114], [110, 96, 92, 114]];
+    return gPipe(['m']) + gPanel + '<rect class="gcard" x="26" y="88" width="308" height="122" rx="8"/>' +
+      c.map(([o, cl, h, l], i) => gCandle(48 + i * 18, o + 36, cl + 36, h + 36, l + 36, .15 + i * .08)).join('') +
+      `<g ${gA('gFrom', 1.5, .7, '--fx:-40px;--fy:-70px;')}><rect class="gcard" x="228" y="96" width="98" height="23" rx="11.5" style="stroke:var(--accent)"/><circle cx="241" cy="107.5" r="4" class="gacc"/><text x="282" y="111.5" class="gsm gmid">JABReporter</text></g>
+       <rect x="26" y="222" width="128" height="26" rx="8" class="gokp" ${gA('gOff', 2.5, .5)}/><circle cx="41" cy="235" r="4.5" class="gup" ${gA('gRed', 2.5, .5)}/><text x="54" y="239">Algo Trading</text>
+       <text x="170" y="239" class="gdimt gsm" ${gA('gFade', 3.0)}>reporting to JAB</text>`; },
+  live: () => gPipe(['j', 'r', 'm'], [['m', 'r', .2], ['r', 'j', 1.0]]) + gPanel + `<circle cx="34" cy="98" r="4.5" class="gup"/><text x="46" y="102">Report 5s ago</text>
+    <rect class="gcard" x="26" y="112" width="308" height="64" rx="8"/><text x="36" y="129" class="gdimt gsm">Equity, last 30 days</text>
+    <path class="gs gs-up gdraw" pathLength="1" d="M36 164l26-6 24 4 28-14 24 6 30-18 26 8 28-16 26 4 32-14 44-8" ${gA('gDraw', .5, 1.6)}/>
+    ${[['GB', 'Gold breakout', 'working'], ['NR', 'NAS range', 'standing by']].map(([a, n, s], i) => { const y = 186 + i * 33;
+      return `<g ${gA('gIn', 1.5 + i * .35)}><rect class="gcard" x="26" y="${y}" width="308" height="27" rx="8"/><text x="42" y="${y + 17.5}" class="gmono gdimt gmid">${a}</text><text x="62" y="${y + 17.5}">${n}</text><text x="324" y="${y + 17.5}" class="gsm ${i ? 'gdimt' : 'goktx'}" text-anchor="end">${s}</text></g>`; }).join('')}`,
+  controls: () => {
+    const sw = (y, d) => `<rect x="286" y="${y}" width="40" height="22" rx="11" class="gokp" ${gA('gOff', d, .35)}/><circle cx="315" cy="${y + 11}" r="8" class="gup" ${gA('gFrom', d, .35, '--fx:-18px;--fy:0px;opacity:1;')}/>`;
+    return gPipe(['j', 'r', 'm'], [['j', 'r', 3.3], ['r', 'm', 4.1]]) + gPanel +
+      `<text x="30" y="108">Trade controls in JAB</text>${sw(93, .7)}
+       <text x="30" y="144">AllowControl on the reporter in MT5</text>${sw(129, 1.7)}
+       <g class="gpop" ${gA('gPop', 2.7, .45)}><rect class="gcard" x="26" y="172" width="308" height="74" rx="8"/>
+         <text x="38" y="194" class="gb">GBPUSD sell 0.05</text><text x="38" y="212" class="gdimt gsm">Stop 1.27100, open since 09:15</text>
+         <rect class="gdngp" x="222" y="213" width="100" height="25" rx="8"/><text x="272" y="230" class="gsm gmid gdngt">Close trade</text></g>`; },
+  order: () => gPipe(['j', 'r', 'm'], [['j', 'r', 3.6], ['r', 'm', 4.4]]) + gPanel +
+    [['Market', 'US500'], ['Side', 'Buy'], ['Money at risk', '50.00'], ['Stop price', 'required']].map(([l, v], i) => {
+      const x = 26 + (i % 2) * 158, y = 90 + Math.floor(i / 2) * 50;
+      return `<g ${gA('gIn', .3 + i * .35)}><rect class="gcard" x="${x}" y="${y}" width="150" height="42" rx="8"/><text x="${x + 10}" y="${y + 16}" class="gdimt gsm">${l}</text><text x="${x + 10}" y="${y + 33}" class="gb">${v}</text></g>`; }).join('') +
+    `<g class="gpop" ${gA('gPop', 1.9, .4)}><rect class="gcard" x="26" y="198" width="100" height="27" rx="8"/><text x="76" y="216" class="gsm gmid">Review order</text></g>
+     <g class="gpop" ${gA('gPop', 2.5, .4)}><circle cx="180" cy="211" r="14" class="gcard" style="stroke:var(--accent)"/><path class="gs gs-acc" stroke-width="1.5" d="M174 213v-3a6 6 0 0 1 12 0v3M177.5 216v-5a2.5 2.5 0 0 1 5 0v6"/></g>
+     <g class="gpop" ${gA('gPop', 3.1, .4)}><rect class="gbtn" x="234" y="198" width="100" height="27" rx="8"/><text x="284" y="216" class="gbtnt">Send buy</text></g>
+     <text x="26" y="246" class="gdimt gsm" ${gA('gFade', 3.1)}>Unlock, read the summary, then send.</text>`,
+  ibsbar: () => `<rect class="gpanel" x="14" y="14" width="332" height="244" rx="12"/>
+    <path class="gs gs-dim gdash" stroke-width="1" d="M70 44H320M70 224H320"/><text x="320" y="38" class="gdimt gsm" text-anchor="end">High of the day</text><text x="320" y="240" class="gdimt gsm" text-anchor="end">Low of the day</text>
+    <g ${gA('gFade', .2)}><path class="gs gs-down" stroke-width="2" d="M92 44V224"/><rect class="gdown" x="78" y="70" width="28" height="134" rx="3"/></g>
+    <rect class="gzone" x="124" y="188" width="196" height="36" rx="4" ${gA('gFade', 1.1)}/><text x="222" y="210" class="gsm gmid" ${gA('gFade', 1.1)}>Bottom fifth of the range</text>
+    <g ${gA('gIn', 1.9)}><path class="gs gs-acc" d="M106 204H124"/><circle cx="106" cy="204" r="3.5" class="gacc"/><text x="132" y="180" class="gb">Close</text></g>
+    <g class="gpop" ${gA('gPop', 2.7, .4)}><rect class="gbtn" x="196" y="110" width="124" height="30" rx="9"/><text x="258" y="130" class="gbtnt">IBS 0.11: signal</text></g>
+    <text x="196" y="160" class="gdimt gsm" ${gA('gFade', 2.7)}>(close - low) / (high - low)</text>`,
+  pullback: () => {
+    const c = [[196, 184], [186, 176], [178, 166], [168, 172], [170, 158], [160, 150], [150, 162], [162, 174], [174, 186], [182, 166], [166, 152], [152, 140], [142, 128]];
+    return `<rect class="gpanel" x="14" y="14" width="332" height="244" rx="12"/>
+      <path class="gs gs-acc gdraw" pathLength="1" stroke-width="1.6" d="M26 238C120 230 230 216 334 194" ${gA('gDraw', .1, 1.2)}/><text x="34" y="250" class="gsm" style="fill:var(--accent)">200-day average</text>
+      ${c.map(([o, cl], i) => gCandle(52 + i * 21, o - 40, cl - 40, Math.min(o, cl) - 46, Math.max(o, cl) - 34, .6 + i * .13)).join('')}
+      <g ${gA('gIn', 2.5)}><path class="gup" d="M241 166l6 9h-12z"/><text x="241" y="190" class="gsm gmid goktx">Buy next open</text></g>
+      <g ${gA('gIn', 3.1)}><path style="fill:var(--warn)" d="M304 76l6-9h-12z"/><text x="304" y="60" class="gsm gmid" style="fill:var(--warn)">Sell</text></g>
+      <text x="30" y="40" class="gdimt gsm">Uptrend, a few weak days, then the bounce</text>`; }
+};
+function gScene(name, label) {
+  return `<svg class="gst" viewBox="0 0 360 270" role="img" aria-label="${esc(label || 'Animated illustration of this step')}">${G_SCENES[name]()}</svg>`;
+}
+
+/* ---------- guides ---------- */
+function guideRelay() { const b = botsSet(); return (b.url || (Cloud.on() ? CLOUD.url : '') || 'https://your-project.supabase.co').replace(/\/+$/, ''); }
+const GUIDES = {
+  connect: {
+    title: 'Connect your own bots to JAB', mins: 15, tab: 'guides',
+    note: 'See your MetaTrader 5 bots, open trades and results on the Bots page, from any device. Eight steps with an animation for each.',
+    steps: [
+      { t: 'What you need', scene: 'need', b: `<p>The Bots page shows what your bots in MetaTrader 5 are doing: status, open trades with stop and target, results and a live chart. A small program called the <strong>reporter</strong> sits in MT5 and posts a report once a minute.</p>
+        <ul><li>A computer running the MetaTrader 5 desktop program. The MT5 phone app cannot run the reporter.</li><li>JAB open in a browser on that computer, with your profile.</li><li>Your own broker account. A demo account is fine.</li></ul>
+        <p><strong>Who can see what:</strong> reports pass through the JAB relay as plain figures (balance, results, open trades, the last three digits of the account number). Whoever runs that relay can read them. No password and no full account number is ever sent.</p>` },
+      { t: 'Create your feed in JAB', scene: 'feed', b: () => `<ol><li>Open <strong>Bots</strong> (on a phone it is under More).</li><li>Press <strong>Connect a feed</strong>. The relay address and public key are already filled in.</li><li>JAB has made three values for you: a <strong>Feed ID</strong>, a <strong>Write key</strong> and a <strong>Read key</strong>.</li><li>Press <strong>Save and connect</strong>.</li></ol>
+        <p>The Feed ID and Write key go into MT5 in step 4. The Read key stays in JAB. Keep the keys to yourself.</p>
+        <p><button class="btn sm" data-act="go" data-route="bots">Open the Bots page</button></p>` },
+      { t: 'Download the reporter', scene: 'files', b: `<ol><li>On the computer with MT5, download the reporter files.</li><li>In MT5: <strong>File</strong>, <strong>Open Data Folder</strong>, then open <span class="mono">MQL5</span> and <span class="mono">Experts</span>.</li><li>Unzip the three files into that folder.</li></ol>
+        <p><button class="btn sm primary" data-act="gd.dl" data-f="JAB-reporter.zip">Download the reporter (zip)</button></p>
+        <p class="tiny">Single files: <a href="#" data-act="gd.dl" data-f="JABReporter.mq5">JABReporter.mq5</a>, <a href="#" data-act="gd.dl" data-f="JABReporterKeys.mqh">JABReporterKeys.mqh</a>, <a href="#" data-act="gd.dl" data-f="JABReporterOptions.mqh">JABReporterOptions.mqh</a></p>` },
+      { t: 'Add your two keys and compile', scene: 'keys', b: `<ol><li>In MT5 press <strong>F4</strong> to open MetaEditor.</li><li>Open <span class="mono">JABReporterKeys.mqh</span>. Paste your <strong>Feed ID</strong> and <strong>Write key</strong> between the quotes, then save.</li><li>Open <span class="mono">JABReporter.mq5</span> and press <strong>Compile</strong> (F7). It should finish with 0 errors.</li></ol>
+        <p>Copy the two values from JAB: Bots, Feed, the copy button beside each.</p>` },
+      { t: 'Let MT5 talk to the relay', scene: 'allow', b: () => `<ol><li>In MT5: <strong>Tools</strong>, <strong>Options</strong>, <strong>Expert Advisors</strong>.</li><li>Tick <strong>Allow WebRequest for listed URL</strong>.</li><li>Add this address to the list, then press OK:</li></ol>
+        <div class="kvr"><input readonly value="${esc(guideRelay())}" aria-label="Relay address"><button class="btn sm" data-act="gd.copy" data-v="${esc(guideRelay())}">Copy</button></div>
+        <p>MT5 blocks every web address that is not on this list, so the reporter stays silent until this is done.</p>` },
+      { t: 'Put the reporter on a chart', scene: 'attach', b: `<ol><li>Open a new chart for the reporter. A chart holds one program, so do not use a chart a bot is on.</li><li>In the Navigator, under <strong>Expert Advisors</strong>, drag <strong>JABReporter</strong> onto that chart.</li><li>On the <strong>Common</strong> tab tick <strong>Allow Algo Trading</strong>, then press OK.</li><li>Check the <strong>Algo Trading</strong> button in the toolbar is green.</li></ol>
+        <p>The Experts tab at the bottom of MT5 prints "reporting to JAB" once it is through. The chart you chose is the one JAB shows as the live chart.</p>` },
+      { t: 'Check it in JAB', scene: 'live', b: `<p>Open <strong>Bots</strong>. Within a minute it shows a green dot and "Report ... ago", then your account, bots and open trades.</p>
+        <ul><li><strong>Naming bots:</strong> in the reporter's inputs, <span class="mono">BotNames</span> takes names by magic number, for example <span class="mono">1001=Gold breakout;1002=NAS range</span>.</li><li><strong>It only reports while MT5 is running.</strong> When MT5 or the computer is off, JAB shows a red banner after five minutes.</li><li><strong>Without your own computer:</strong> run MT5 on MetaTrader's hosting (right-click the account, Register a Virtual Server) or on a Windows VPS.</li></ul>` },
+      { t: 'Optional extras', scene: 'controls', b: `<p><strong>Closing and opening trades from JAB.</strong> Off until you switch it on in two places: JAB and the reporter. Follow the guide "Trade controls and order entry".</p>
+        <p><button class="btn sm" data-act="gd.open" data-id="controls">Open that guide</button></p>
+        <p><strong>Starting backtests from JAB.</strong> The person who runs the relay links your feed to the backtest runner once. Send them your Feed ID only, never a key.</p>
+        <p><strong>Using trade controls on a shared relay.</strong> Commands to close or open a trade pass through the relay, so only switch them on if you trust whoever runs it. To keep everything in your own hands, run your own relay: a free Supabase project with the relay files run on it once, then put its address and public key in Bots, Feed and in the reporter's inputs.</p>
+        <p class="tiny">Relay files: <a href="#" data-act="gd.dl" data-f="relay/relay.sql">relay.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/control.sql">control.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/orders.sql">orders.sql</a>. Run them in that order in the project's SQL editor.</p>` }
+    ]
+  },
+  controls: {
+    title: 'Trade controls and order entry', mins: 10, tab: 'guides',
+    note: 'Switch on closing and opening trades from JAB, place an order, switch it all off again, and what each message means.',
+    steps: [
+      { t: 'What this covers', scene: 'controls', b: `<p>JAB can close and open trades on the MT5 account only when two things agree: a switch in JAB and a setting on the reporter in MT5. Both JAB switches are off until you turn them on.</p>
+        <ul><li><strong>Trade controls:</strong> close one trade, close everything and pause the bots, resume the bots. Needs <span class="mono">AllowControl = true</span> on the reporter.</li><li><strong>Order entry:</strong> open a trade at the market, with a stop, inside your limits. Needs trade controls on, and <span class="mono">AllowOpen = true</span> on the reporter.</li></ul>
+        <p>Nothing in JAB can move a stop.</p>` },
+      { t: 'Before you start', b: `<p>These have to be true in MT5 before either switch does anything. MT5 remembers them for that chart.</p>
+        <ul><li>MT5 is open and connected, and the computer is on.</li><li>The <strong>Algo Trading</strong> button in the MT5 toolbar is green.</li><li>JABReporter is on its own chart. JAB shows a green dot and "Report ... ago" on the Bots page when it is.</li><li>In the reporter's settings (double-click its name in the corner of its chart): on <strong>Inputs</strong>, AllowControl is true and AllowOpen is true. On <strong>Common</strong>, Allow Algo Trading is ticked.</li></ul>
+        <p>To make AllowControl start as true every time, set <span class="mono">JAB_ALLOW_CONTROL</span> to <span class="mono">true</span> in <span class="mono">JABReporterOptions.mqh</span> and compile JABReporter again.</p>` },
+      { t: 'Turn on trade controls', scene: 'controls', b: `<ol><li>Open <strong>Bots</strong> and press <strong>Feed</strong>.</li><li>Scroll to <strong>Trade controls</strong> and press <strong>Turn on</strong>.</li><li>Read the confirmation and press <strong>Turn on</strong> again.</li><li>Back on the Overview, check <strong>Close all and pause</strong> is there.</li></ol>
+        <ul><li><strong>Close trade</strong> closes that one trade at the market price.</li><li><strong>Close all and pause</strong> closes every open trade, deletes pending orders and pauses the bots. While paused, the reporter closes anything a bot opens. Trades placed by hand are left alone.</li><li><strong>Resume bots</strong> lifts the pause.</li></ul>
+        <p>Every press asks you to confirm. MT5 collects the command within about 5 seconds and the page shows its answer. A command not collected within 90 seconds is thrown away.</p>` },
+      { t: 'Turn on order entry', b: `<ol><li>In <strong>Bots</strong>, press <strong>Feed</strong> and scroll to <strong>Order entry</strong>.</li><li>Set the five limits.</li><li>Press <strong>Save limits and turn on</strong>, read the confirmation, and press <strong>Turn on</strong>.</li><li>Back on the Overview, check <strong>New order</strong> is there.</li></ol>
+        <ul><li><strong>Most money at risk per order:</strong> the most one order may lose if its stop is hit.</li><li><strong>Largest size in lots:</strong> a cap on the size MT5 may place. 0 means no cap.</li><li><strong>Most trades open at once:</strong> no new order while this many are open.</li><li><strong>Most orders a day.</strong></li><li><strong>Markets an order may name:</strong> MT5's own names, separated by commas, for example US500, NAS100, XAUUSD.</li></ul>` },
+      { t: 'Place an order', scene: 'order', b: `<ol><li>On the Bots Overview press <strong>New order</strong>.</li><li>Pick the market, then <strong>Buy</strong> or <strong>Sell</strong>.</li><li>Enter the <strong>money at risk</strong>: what you are willing to lose on this trade.</li><li>Enter the <strong>stop price</strong>. It is required: below the price for a buy, above it for a sell. A target is optional.</li><li>Press <strong>Review order</strong> and unlock with your fingerprint or passphrase.</li><li>Read the summary and press <strong>Send buy</strong> or <strong>Send sell</strong>.</li></ol>
+        <p>MT5 places the order within about 5 seconds, at the price at that moment, and works out the size from the money at risk and the distance to the stop. The page then shows what MT5 did. Trades opened this way are grouped as "Orders from JAB".</p>` },
+      { t: 'Turn it off again', b: `<ul><li><strong>Order entry only:</strong> Bots, Feed, Order entry, <strong>Turn off</strong>. Any order still waiting is thrown away. Closing trades keeps working.</li><li><strong>Everything:</strong> Bots, Feed, Trade controls, <strong>Turn off</strong>. This switches order entry off as well, and JAB goes back to watching only.</li><li><strong>At the MT5 end:</strong> set AllowControl to false on the reporter's Inputs tab. JAB then cannot close or open anything, whatever its own switches say.</li></ul>` },
+      { t: 'If something does not work', b: `<p>JAB shows the reason in words. The usual ones:</p>
+        <ul><li><strong>"On here, but not on the reporter":</strong> set AllowControl (or AllowOpen) to true on the reporter's Inputs tab in MT5.</li><li><strong>"Algo Trading is switched off in MT5":</strong> press the Algo Trading button so it turns green.</li><li><strong>"MT5 did not collect it within 90 seconds":</strong> the reporter is not running. Check the computer is on, MT5 is open and the reporter is on a chart.</li><li><strong>No New order button:</strong> order entry is off, the bots are paused, or the reporter is not allowing opens.</li><li><strong>"Not on your allowed list" or "more than your limit":</strong> change the limits under Feed, Order entry, and press Save limits.</li><li><strong>"The stop is on the wrong side of the price":</strong> the price moved past your stop. Enter the order again.</li><li><strong>"The money at risk is too small for that market":</strong> the smallest size MT5 allows would risk more. Raise the risk or bring the stop closer.</li></ul>` },
+      { t: 'Before real money', b: `<p>On a real-money account the reporter refuses to open any trade until <span class="mono">AllowLiveOrders</span> is set to true on its Inputs tab in MT5. Closing trades works on any account.</p>
+        <ul><li>Place and close at least one small order on a demo account first, and check the size and stop in MT5 match what JAB showed.</li><li>Review the limits in JAB. Anyone who can unlock your JAB can raise them.</li><li>A paused bot that keeps trying to enter pays the spread each time the reporter closes it. Bots should be taught to stand down while paused before relying on pause with real money.</li></ul>` }
+    ]
+  }
+};
+const GD = { speaking: false };
+function guideProg(id) { return Math.min(acSet().guides[id] || 0, GUIDES[id].steps.length); }
+function guideCard(id) {
+  const g = GUIDES[id], n = g.steps.length, d = guideProg(id), pc = Math.round(d / n * 100);
+  return `<button class="card clickable" data-act="gd.open" data-id="${id}" style="text-align:left">
+    <div class="card-h"><h3>${esc(g.title)}</h3><span class="mono tiny faint">${d}/${n}</span></div>
+    <p class="small muted" style="margin:-4px 0 12px">${esc(g.note)}</p>
+    <div class="bar ${pc === 100 ? 'g' : ''}"><i style="width:${pc}%"></i></div></button>`;
+}
+function guidesHome() {
+  return { title: 'Academy', html: `${acadTabs('guides')}
+    <p class="small muted" style="margin:0 2px 14px">Step-by-step guides to the parts of JAB that need setting up. Each one remembers where you got to.</p>
+    <div class="grid g2">${Object.keys(GUIDES).filter(k => GUIDES[k].tab === 'guides').map(guideCard).join('')}</div>` };
+}
+function guideView(id) {
+  const g = GUIDES[id], n = g.steps.length, s = clamp(+S.params.s || 0, 0, n - 1), st = g.steps[s], d = guideProg(id);
+  return {
+    title: 'Academy',
+    actions: `<button class="btn sm ghost" data-act="acad.tab" data-v="${g.tab}">${icon('back')} ${g.tab === 'train' ? 'Training' : 'Guides'}</button>`,
+    html: `<p class="small muted" style="margin:0 2px 10px">${esc(g.title)}</p><div class="card gd">
+      ${st.scene ? gScene(st.scene, st.t) : ''}
+      <div class="row" style="margin-bottom:8px"><span class="eyebrow">Step ${s + 1} of ${n}</span><div class="spacer"></div>
+        <span class="gd-dots" aria-hidden="true">${g.steps.map((_, i) => `<i class="${i === s ? 'on' : i < d ? 'done' : ''}"></i>`).join('')}</span></div>
+      <h2 style="margin:0 0 10px">${esc(st.t)}</h2>
+      <div class="gd-body" id="gdBody">${typeof st.b === 'function' ? st.b() : st.b}</div>
+      <div class="row gd-nav">
+        <button class="btn" data-act="gd.step" data-v="${s - 1}" ${s ? '' : 'disabled'}>Back</button>
+        ${st.scene ? '<button class="btn ghost sm" data-act="gd.replay">Replay</button>' : ''}
+        ${VO.can() ? `<button class="btn ghost sm" data-act="gd.say">${GD.speaking ? 'Stop' : 'Read aloud'}</button>` : ''}
+        <div class="spacer"></div>
+        ${s < n - 1 ? `<button class="btn primary" data-act="gd.step" data-v="${s + 1}">Next</button>`
+                    : `<button class="btn primary" data-act="gd.done" data-id="${id}">${g.next ? g.next.label : 'Done'}</button>`}
+      </div></div>
+    <details class="card gd-list" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">All ${n} steps</summary>
+      <div style="margin-top:10px">${g.steps.map((x, i) => `<button class="${i === s ? 'cur' : ''}" data-act="gd.step" data-v="${i}"><span class="n">${i + 1}</span>${esc(x.t)}</button>`).join('')}</div></details>`
+  };
+}
+function guideGo(id, s) {
+  VO.stop(); GD.speaking = false;
+  const a = acSet(), n = GUIDES[id].steps.length; s = clamp(s, 0, n - 1);
+  if ((a.guides[id] || 0) < s + 1) { a.guides[id] = s + 1; persist(); }
+  go('academy', { tab: GUIDES[id].tab, g: id, s });
+}
+
+/* ---------- voice: the device's own speech, reading the captions ---------- */
+const VO = {
+  can: () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
+  on() { return this.can() && acSet().voice !== false; },
+  ms: t => 1400 + t.length * 52,
+  spoken: t => t.replace(/RSI\(2\)/g, 'two period R S I').replace(/\bIBS\b/g, 'I B S').replace(/\bATR\b/g, 'A T R').replace(/([\d.]+)R\b/g, '$1 R')
+    .replace(/\u2212/g, 'minus ').replace(/\+(\d)/g, 'plus $1').replace(/&[a-z#0-9]+;/g, ' '),
+  /** Say it (or wait as long as it takes to read) and call done once, however the browser behaves. */
+  say(text, done, force) {
+    let fin = false, tm = 0;
+    const end = () => { if (fin) return; fin = true; clearTimeout(tm); done && done(); };
+    if (!(force ? this.can() : this.on())) { tm = setTimeout(end, this.ms(text) / (TR.cur ? TR.cur.speed : 1)); return; }
+    try {
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(this.spoken(text)), t0 = Date.now();
+      const v = speechSynthesis.getVoices().find(x => /en[-_]GB/i.test(x.lang)) || speechSynthesis.getVoices().find(x => /^en/i.test(x.lang));
+      if (v) u.voice = v; u.lang = v ? v.lang : 'en-GB'; u.rate = 1;
+      u.onend = end;
+      u.onerror = () => { clearTimeout(tm); tm = setTimeout(end, Math.max(0, this.ms(text) - (Date.now() - t0))); };   // no voice after all: leave time to read it
+      tm = setTimeout(end, this.ms(text) * 1.7 + 2500);   // some phones never fire onend
+      speechSynthesis.speak(u);
+    } catch (e) { tm = setTimeout(end, this.ms(text)); }
+  },
+  stop() { try { if (this.can()) speechSynthesis.cancel(); } catch (e) {} }
+};
+
+/* ---------- trainer: a simulated market, the strategy's true path through it, and a coach ---------- */
+const TR = { cur: null, watch: 0 };
+const TR_WARM = 230, TR_VIEW = 44;
+const trN = v => v.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const trR = r => (r >= 0 ? '+' : '\u2212') + Math.abs(r).toFixed(2) + 'R';
+function trRng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/** Daily candles for a made-up stock index: stretches of rising, sideways and falling prices, with the small
+    pull-back-then-bounce habit real indices have. Same seed, same market. */
+function trMarket(seed, n, kind) {
+  const r = trRng(seed), g = () => { let u = 0; for (let i = 0; i < 6; i++) u += r(); return (u - 3) / 0.7071; };
+  const bars = []; let px = 3600 + Math.floor(r() * 1800), drift = 0.0008, vol = 0.008, prev = 0, left = 0;
+  for (let i = 0; i < TR_WARM + n; i++) {
+    if (left-- <= 0) {
+      const u = r(), k = i < TR_WARM - 20 ? (u < .8 ? 'up' : 'chop')
+        : kind === 'up' ? (u < .8 ? 'up' : 'chop') : kind === 'chop' ? (u < .4 ? 'up' : u < .8 ? 'chop' : 'down') : (u < .3 ? 'up' : u < .5 ? 'chop' : 'down');
+      drift = k === 'up' ? 0.0009 : k === 'chop' ? 0.0001 : -0.0016; vol = k === 'down' ? 0.013 : k === 'chop' ? 0.0095 : 0.008;
+      left = 12 + Math.floor(r() * 26);
+    }
+    const ret = drift - 0.04 * prev + vol * g();
+    const o = px * (1 + vol * 0.16 * g()), c = o * (1 + ret);
+    const h = Math.max(o, c) * (1 + vol * 0.42 * Math.abs(g())), l = Math.min(o, c) * (1 - vol * 0.42 * Math.abs(g()));
+    bars.push({ o: +o.toFixed(1), h: +h.toFixed(1), l: +l.toFixed(1), c: +c.toFixed(1) }); px = c; prev = ret;
+  }
+  return bars;
+}
+function trInd(B) {
+  const n = B.length, c = B.map(b => b.c);
+  const sma = p => { const out = new Array(n).fill(null); let s = 0; for (let i = 0; i < n; i++) { s += c[i]; if (i >= p) s -= c[i - p]; if (i >= p - 1) out[i] = s / p; } return out; };
+  const rsi2 = new Array(n).fill(null), atr = new Array(n).fill(null); let au = 0, ad = 0, a = 0;
+  for (let i = 1; i < n; i++) {
+    const ch = c[i] - c[i - 1], u = Math.max(ch, 0), d = Math.max(-ch, 0);
+    if (i <= 2) { au += u / 2; ad += d / 2; } else { au = (au + u) / 2; ad = (ad + d) / 2; }
+    if (i >= 2) rsi2[i] = ad === 0 ? 100 : 100 - 100 / (1 + au / ad);
+    const tr = Math.max(B[i].h - B[i].l, Math.abs(B[i].h - c[i - 1]), Math.abs(B[i].l - c[i - 1]));
+    if (i <= 14) a += tr / 14; else a = (a * 13 + tr) / 14;
+    if (i >= 14) atr[i] = a;
+  }
+  return { c, sma200: sma(200), sma5: sma(5), rsi2, atr, ibs: B.map(b => b.h > b.l ? (b.c - b.l) / (b.h - b.l) : 0.5) };
+}
+const TR_STRATS = {
+  ibs: {
+    name: 'IBS reversion', ind: 'IBS', family: 'Mean reversion, daily candles, long only', hold: 5, th: 0.2, lo: 0, hi: 1, fmt: v => v.toFixed(2),
+    blurb: 'Buy a weak close in an uptrend and sell the bounce, usually within a few days.',
+    val: (x, i) => x.ibs[i], near: (x, i) => x.ibs[i] < 0.3,
+    setup: (x, i) => [
+      { ok: x.c[i] > x.sma200[i], t: 'Close above the 200-day average', v: `close ${trN(x.c[i])}, average ${trN(x.sma200[i])}` },
+      { ok: x.ibs[i] < 0.2, t: 'IBS below 0.20', v: `IBS ${x.ibs[i].toFixed(2)}` }],
+    exits: (x, i, pos) => [
+      { ok: x.c[i] > x.c[i - 1], t: 'Close above the previous close', v: `${trN(x.c[i])} against ${trN(x.c[i - 1])}` },
+      { ok: x.ibs[i] > 0.8, t: 'IBS above 0.80', v: `IBS ${x.ibs[i].toFixed(2)}` },
+      { ok: i - pos.i + 1 >= 5, t: 'Held 5 bars', v: `bar ${i - pos.i + 1} of 5` }],
+    intro: 'Each candle is one day. The solid line is the 200-day average. The panel underneath shows IBS: where each day closed inside its own range, 0 at the low and 1 at the high. We are waiting for a close in the bottom fifth of the range while price is above the average.',
+    quiz: [
+      ['A day has a high of 110, a low of 100 and closes at 101. What is its IBS?', ['0.10', '0.90', '0.50', '1.00'], 0],
+      ['IBS is 0.15, but the close is below the 200-day average. What does the strategy do?', ['Buy at the next open', 'Nothing: the trend filter fails', 'Buy half size', 'Sell short'], 1],
+      ['Both conditions are true at today\'s close. When does the strategy buy?', ['Straight away, at the close', 'At the next day\'s open', 'When price dips below today\'s low', 'After a second weak close'], 1],
+      ['You are in a trade and today closed above yesterday\'s close. What now?', ['Hold for 5 bars', 'Move the stop up', 'Sell at the next open', 'Buy more'], 2],
+      ['Where does the stop go?', ['At the low of the signal day', '3 x ATR(14) below the signal day\'s close', '1% below the entry', 'There is no stop'], 1]]
+  },
+  rsi2: {
+    name: 'RSI(2) pullback', ind: 'RSI(2)', family: 'Mean reversion, daily candles, long only', hold: 10, th: 10, lo: 0, hi: 100, fmt: v => v.toFixed(0),
+    blurb: 'Buy a sharp two-day dip in an uptrend and sell when price is back above its 5-day average.',
+    val: (x, i) => x.rsi2[i], near: (x, i) => x.rsi2[i] < 20,
+    setup: (x, i) => [
+      { ok: x.c[i] > x.sma200[i], t: 'Close above the 200-day average', v: `close ${trN(x.c[i])}, average ${trN(x.sma200[i])}` },
+      { ok: x.rsi2[i] < 10, t: 'RSI(2) below 10', v: `RSI(2) ${x.rsi2[i].toFixed(0)}` }],
+    exits: (x, i, pos) => [
+      { ok: x.c[i] > x.sma5[i], t: 'Close above the 5-day average', v: `close ${trN(x.c[i])}, 5-day average ${trN(x.sma5[i])}` },
+      { ok: i - pos.i + 1 >= 10, t: 'Held 10 bars', v: `bar ${i - pos.i + 1} of 10` }],
+    intro: 'Each candle is one day. The solid line is the 200-day average and the dashed line is the 5-day average. The panel underneath shows RSI(2), which drops towards zero after two or three hard down days. We are waiting for RSI(2) under 10 while price is above the 200-day average.',
+    quiz: [
+      ['Which two things must be true to buy?', ['RSI(2) above 90 and close above the 200-day average', 'RSI(2) below 10 and close above the 200-day average', 'RSI(2) below 10 and close below the 5-day average', 'Close above the 5-day average only'], 1],
+      ['RSI(2) is 6 and the close is below the 200-day average. What does the strategy do?', ['Buy at the next open', 'Wait for RSI(2) under 5', 'Nothing: the trend filter fails', 'Sell short'], 2],
+      ['You are in a trade. What is the normal exit?', ['RSI(2) back above 50', 'The first close above the 5-day average, sold at the next open', 'A fixed profit target', 'The end of the week'], 1],
+      ['Ten bars have passed and price never closed above the 5-day average. What now?', ['Keep holding', 'Sell at the next open', 'Double the position', 'Move the stop to the entry'], 1],
+      ['The low of the day touches your stop. What happens?', ['You decide at the close', 'The trade is closed at the stop for a loss of 1R', 'Nothing until the 5-day average', 'The stop moves lower'], 1]]
+  }
+};
+/** How many decisions the strategy's own path needs in this market: used to pick markets worth practising on. */
+function trCount(B, x, s) {
+  let pos = null, need = 0;
+  for (let i = TR_WARM; i < B.length - 1; i++) {
+    if (pos && B[i].l <= pos.stop && i >= pos.i) pos = null;
+    if (!pos) { if (s.setup(x, i).every(r => r.ok)) { need++; const stop = x.c[i] - 3 * x.atr[i]; if (B[i + 1].o > stop) pos = { i: i + 1, stop }; } }
+    else if (s.exits(x, i, pos).some(r => r.ok)) { need++; pos = null; }
+  }
+  return need;
+}
+function trNew(mode, sid, kind, seed) {
+  const s = TR_STRATS[sid], n = mode === 'lesson' ? 56 : 60, lo = sid === 'ibs' ? 7 : 4, hi = sid === 'ibs' ? 18 : 12;
+  let bars, x, sd = seed >>> 0;
+  for (let k = 0; k < 80; k++) { bars = trMarket(sd, n, kind); x = trInd(bars); const c = trCount(bars, x, s); if (c >= lo && c <= hi) break; sd = (Math.imul(sd, 31) + 7919) >>> 0; }
+  return { mode, sid, s, kind, seed: sd, n, bars, x, i: TR_WARM - 1, pos: null, trades: [], pressed: '', marks: { need: 0, ok: 0, bad: 0, log: [] },
+    cap: '', capK: 'idle', playing: false, speed: 1, done: false, near: {}, hints: mode !== 'exam', gen: 0, intro: false, saved: false };
+}
+const trWant = T => T.pos ? (T.s.exits(T.x, T.i, T.pos).some(r => r.ok) ? 'exit' : 'hold') : (T.s.setup(T.x, T.i).every(r => r.ok) ? 'buy' : 'wait');
+function trClose(T, px, why, j) {
+  const p = T.pos, r = (px - p.entry) / p.risk;
+  T.trades.push({ i: p.i, j, entry: p.entry, exit: px, r, why }); T.pos = null; return r;
+}
+/** One day forward. Marks the decision just made (practice and exam), then follows the strategy's own path. */
+function trStep(T) {
+  const out = [], B = T.bars, x = T.x, s = T.s, i = T.i, day = i - TR_WARM + 1;
+  const want = i < TR_WARM ? 'wait' : trWant(T), did = T.pressed || (T.pos ? 'hold' : 'wait');
+  T.pressed = '';
+  if (T.mode !== 'lesson' && T.i >= TR_WARM) {
+    const rules = T.pos ? s.exits(x, i, T.pos) : s.setup(x, i), m = T.marks;
+    let fb = null;
+    if (want === 'buy') { m.need++; if (did === 'buy') { m.ok++; fb = ['good', `Correct. Both conditions were true: ${rules.map(r => r.v).join(', ')}.`]; }
+      else { fb = ['bad', `Missed setup. Both conditions were true (${rules.map(r => r.v).join(', ')}), so the strategy buys at this open.`]; m.log.push([day, 'Missed a setup', rules.map(r => r.v).join(', ')]); } }
+    else if (want === 'exit') { m.need++; const hit = rules.filter(r => r.ok)[0]; if (did === 'exit') { m.ok++; fb = ['good', `Correct exit. ${hit.t}: ${hit.v}.`]; }
+      else { fb = ['bad', `Missed exit. ${hit.t}: ${hit.v}. The strategy sells at this open.`]; m.log.push([day, 'Missed an exit', `${hit.t}: ${hit.v}`]); } }
+    else if (did === 'buy') { m.bad++; const f = rules.filter(r => !r.ok)[0]; fb = ['bad', `Not a setup. ${f.t} is not true: ${f.v}. No trade taken.`]; m.log.push([day, 'Bought without a setup', `${f.t} was not true: ${f.v}`]); }
+    else if (did === 'exit') { m.bad++; fb = ['bad', `Too early. None of the exit rules is true yet (${rules.map(r => r.v).join(', ')}). The trade stays on.`]; m.log.push([day, 'Sold without an exit rule', rules.map(r => r.v).join(', ')]); }
+    if (fb && T.mode === 'practice') out.push({ k: fb[0], text: fb[1] });
+  }
+  const j = i + 1;
+  if (j >= B.length) { T.done = true; return out; }
+  T.i = j;
+  if (want === 'buy') {
+    const stop = +(x.c[i] - 3 * x.atr[i]).toFixed(1);
+    if (B[j].o <= stop) out.push({ k: '', text: 'The market opened below the stop, so no trade.' });
+    else { T.pos = { i: j, entry: B[j].o, stop, risk: B[j].o - stop, told: false };
+      if (T.mode !== 'exam') out.push({ k: '', text: `Bought at the open, ${trN(B[j].o)}. Stop ${trN(stop)}. The distance between them, ${trN(B[j].o - stop)}, is the risk: 1R.` }); }
+  } else if (want === 'exit') {
+    const r = trClose(T, B[j].o, 'rule', j);
+    if (T.mode !== 'exam') out.push({ k: '', text: `Sold at the open, ${trN(B[j].o)}. Result ${trR(r)}.${r < 0 ? ' A small loss inside the rules is a normal result.' : ''}` });
+  }
+  if (T.pos && B[j].l <= T.pos.stop) {
+    const r = trClose(T, Math.min(B[j].o, T.pos.stop), 'stop', j);
+    if (T.mode !== 'exam') out.push({ k: '', text: `Stopped out at ${trN(T.trades[T.trades.length - 1].exit)}: ${trR(r)}. The stop did its job, with nothing to decide.` });
+    else out.push({ k: '', text: 'Stopped out.' });
+  }
+  if (j === B.length - 1) {
+    T.done = true;
+    if (T.pos) { const r = trClose(T, B[j].c, 'end', j); if (T.mode !== 'exam') out.push({ k: '', text: `The run ends here with the trade still open: marked at the last close, ${trR(r)}.` }); }
+  } else if (T.mode === 'lesson') out.push(...trComment(T));
+  return out;
+}
+/** What a coach would say about the day that has just closed. */
+function trComment(T) {
+  const x = T.x, s = T.s, i = T.i, th = s.fmt(s.th);
+  if (!T.pos) {
+    const r = s.setup(x, i);
+    if (r[0].ok && r[1].ok) return [{ k: 'good', text: `Signal. Both conditions are true: ${r[0].v}, ${r[1].v}. The strategy buys at the next open. The stop goes 3 ATR below this close, at ${trN(x.c[i] - 3 * x.atr[i])}.` }];
+    if (!r[0].ok && r[1].ok && (T.near.f = (T.near.f || 0) + 1) <= 2) return [{ k: 'warn', text: `Look out. ${r[1].v} looks like a signal, but the close is below the 200-day average. No trade. The filter keeps the strategy out of falling markets, where weak closes keep getting weaker.` }];
+    if (r[0].ok && !r[1].ok && s.near(x, i) && (T.near.c = (T.near.c || 0) + 1) <= 2) return [{ k: 'warn', text: `Close, but not a signal: ${r[1].v}, and it has to be below ${th}. The rules are exact, so this is a wait.` }];
+    return [];
+  }
+  const e = s.exits(x, i, T.pos), hit = e.filter(r => r.ok)[0];
+  if (hit) return [{ k: 'good', text: `Exit signal. ${hit.t}: ${hit.v}. The strategy sells at the next open.` }];
+  if (!T.pos.told) { T.pos.told = true; return [{ k: '', text: `No exit rule is true yet: ${e.map(r => r.v).join(', ')}. Hold. The stop is in the market at ${trN(T.pos.stop)}, so there is nothing to do.` }]; }
+  return [];
+}
+function trScore(T) { const m = T.marks, d = m.need + m.bad; return d ? Math.round(m.ok / d * 100) : 100; }
+function trTally(T) { const t = T.trades, w = t.filter(x => x.r > 0).length, sum = t.reduce((a, x) => a + x.r, 0); return { n: t.length, w, sum }; }
+
+function trChart(T) {
+  const B = T.bars, x = T.x, s = T.s, e = T.i, a = Math.max(0, e - TR_VIEW + 1);
+  const W = 360, PL = 6, PR = 50, top = 10, ph = 138, iy = 166, ih = 50, sw = (W - PL - PR) / TR_VIEW;
+  let lo = Infinity, hi = -Infinity;
+  for (let k = a; k <= e; k++) { lo = Math.min(lo, B[k].l); hi = Math.max(hi, B[k].h); }
+  if (T.pos) lo = Math.min(lo, T.pos.stop);
+  const pad = (hi - lo) * 0.07 || 1; lo -= pad; hi += pad;
+  const Y = v => top + (hi - v) / (hi - lo) * ph, X = k => PL + (k - a + 0.5) * sw, f = v => v.toFixed(1);
+  const line = (arr, cls) => { let d = ''; for (let k = a; k <= e; k++) if (arr[k] != null) d += (d ? 'L' : 'M') + f(X(k)) + ' ' + f(Y(arr[k])); return d ? `<path class="${cls}" d="${d}"/>` : ''; };
+  const showHint = T.hints && T.mode !== 'exam' && e >= TR_WARM && !T.done;
+  const want = showHint ? trWant(T) : '';
+  let cs = '', ib = '';
+  for (let k = a; k <= e; k++) {
+    const b = B[k], up = b.c >= b.o, cx = X(k), bw = Math.max(2.4, sw * 0.62), cls = (up ? 'up' : 'dn') + (k === e && T.i > TR_WARM - 1 ? ' trnew' : '');
+    cs += `<g class="${cls}"><path stroke-width="1" d="M${f(cx)} ${f(Y(b.h))}V${f(Y(b.l))}"/><rect x="${f(cx - bw / 2)}" y="${f(Y(Math.max(b.o, b.c)))}" width="${f(bw)}" height="${f(Math.max(1, Math.abs(Y(b.o) - Y(b.c))))}" stroke="none"/></g>`;
+    const v = s.val(x, k); if (v != null) { const hgt = clamp((v - s.lo) / (s.hi - s.lo), 0.02, 1) * ih; ib += `<rect class="ib${v < s.th ? ' sig' : ''}" x="${f(cx - bw / 2)}" y="${f(iy + ih - hgt)}" width="${f(bw)}" height="${f(hgt)}"/>`; }
+  }
+  const mk = T.trades.concat(T.pos ? [{ i: T.pos.i, j: -1 }] : []).map(t =>
+    (t.i >= a ? `<path class="mk-in" d="M${f(X(t.i))} ${f(Y(B[t.i].l) + 4)}l4 7h-8z"/>` : '') +
+    (t.j >= a ? `<path class="${t.why === 'stop' ? 'mk-stop' : 'mk-out'}" d="M${f(X(t.j))} ${f(Y(B[t.j].h) - 4)}l4 -7h-8z"/>` : '')).join('');
+  const thY = iy + ih - (s.th - s.lo) / (s.hi - s.lo) * ih, last = B[e];
+  return `<svg class="trc" viewBox="0 0 ${W} 224" role="img" aria-label="Practice chart: daily candles with the 200-day average and ${s.ind} underneath">
+    <defs><clipPath id="trclip"><rect x="0" y="${top - 6}" width="${W - PR + 2}" height="${ph + 12}"/></clipPath></defs>
+    ${want === 'buy' || want === 'exit' ? `<rect class="hl" x="${f(X(e) - sw / 2)}" y="${top - 4}" width="${f(sw)}" height="${iy + ih - top + 6}" rx="2"/>` : ''}
+    <g clip-path="url(#trclip)">${line(x.sma200, 'l200')}${T.sid === 'rsi2' ? line(x.sma5, 'l5') : ''}${cs}${mk}
+      ${T.pos ? `<path class="lstop" d="M${f(X(Math.max(a, T.pos.i)) - sw / 2)} ${f(Y(T.pos.stop))}H${W - PR}"/><path class="lent" d="M${f(X(Math.max(a, T.pos.i)) - sw / 2)} ${f(Y(T.pos.entry))}H${W - PR}"/>` : ''}</g>
+    <text x="${W - PR + 5}" y="${f(Y(last.c) + 3)}" style="fill:var(--txt)">${trN(last.c)}</text>
+    ${x.sma200[e] != null && Y(x.sma200[e]) > top && Y(x.sma200[e]) < top + ph ? `<text class="t200" x="${W - PR + 5}" y="${f(Y(x.sma200[e]) + (Math.abs(Y(x.sma200[e]) - Y(last.c)) < 10 ? (x.sma200[e] > last.c ? -7 : 13) : 3))}">200d</text>` : ''}
+    ${T.pos ? `<text class="tstop" x="${W - PR + 5}" y="${f(Y(T.pos.stop) + 3)}">stop</text>` : ''}
+    <path class="grid" d="M${PL} ${iy - 8}H${W - 4}"/>
+    ${ib}<path class="th" d="M${PL} ${f(thY)}H${W - PR}"/><text x="${W - PR + 5}" y="${f(thY + 3)}">${s.fmt(s.th)}</text>
+    <text x="${PL + 2}" y="${iy + 2}">${s.ind}</text></svg>`;
+}
+function trRules(T) {
+  const inPos = !!T.pos, rules = inPos ? T.s.exits(T.x, T.i, T.pos) : T.s.setup(T.x, T.i);
+  return `<div class="card" style="margin-top:12px"><div class="card-h" style="margin-bottom:6px"><span class="eyebrow">${inPos ? 'In a trade: sell at the next open when ANY of these is true' : 'No trade: buy at the next open when BOTH are true'}</span></div>
+    ${rules.map(r => `<div class="trrule"><span class="tk ${r.ok ? 'y' : ''}">${r.ok ? '&#10003;' : '&#215;'}</span><span>${esc(r.t)}<span class="v">${esc(r.v)}</span></span></div>`).join('')}
+    ${inPos ? `<p class="tiny muted" style="margin:8px 0 0">Bought at ${trN(T.pos.entry)}, stop ${trN(T.pos.stop)}. The stop is an order in the market: if price reaches it, the trade closes by itself.</p>` : ''}</div>`;
+}
+function trReport(T) {
+  const t = trTally(T), a = acSet().train, rec = a[T.sid] = a[T.sid] || {};
+  if (T.mode === 'lesson') { if (!T.saved) { T.saved = true; rec.watch = true; persist(); }
+    return `<div class="banner ok" style="margin-top:12px"><div><strong>Replay finished.</strong> ${t.n} trade${t.n === 1 ? '' : 's'}, ${t.w} profitable, ${trR(t.sum)} in total. One run says little about a strategy. What matters here is that every entry and exit followed the rules.
+      <div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="tr.start" data-m="practice" data-s="${T.sid}" data-k="up">Practise it yourself</button><button class="btn sm" data-act="tr.restart">Watch again</button></div></div></div>`; }
+  const sc = trScore(T), m = T.marks, list = m.log.length ? `<div style="margin-top:10px">${m.log.map(([d, w, why]) => `<div class="trrule"><span class="tk">&#215;</span><span>Day ${d}: ${esc(w)}<span class="v">${esc(why)}</span></span></div>`).join('')}</div>` : '';
+  if (T.mode === 'practice') {
+    if (!T.saved) { T.saved = true; rec.practice = (rec.practice || 0) + 1; rec.bestPractice = Math.max(rec.bestPractice || 0, sc); persist(); }
+    return `<div class="banner ${sc >= 80 ? 'ok' : 'warn'}" style="margin-top:12px"><div style="flex:1;min-width:0"><strong>Scenario finished: ${sc}% of decisions right.</strong> ${m.ok} of ${m.need} setups and exits taken${m.bad ? `, ${m.bad} action${m.bad === 1 ? '' : 's'} the rules did not ask for` : ''}. The strategy's own result here: ${t.n} trades, ${trR(t.sum)}.${list}
+      <div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="tr.start" data-m="practice" data-s="${T.sid}" data-k="rand">Another market</button>${sc >= 80 ? `<button class="btn sm" data-act="ex.open" data-s="${T.sid}">Sit the exam</button>` : ''}<button class="btn sm ghost" data-act="acad.tab" data-v="train">Back to training</button></div></div></div>`; }
+  const q = EX.quiz, pass = sc >= 80 && q.score >= 4;
+  if (!T.saved) { T.saved = true; const ex = rec.exam = rec.exam || { tries: 0, best: 0, passed: '' }; ex.tries++; ex.best = Math.max(ex.best, sc); ex.last = sc; ex.lastQuiz = q.score; if (pass && !ex.passed) ex.passed = todayISO(); persist(); }
+  return `<div class="banner ${pass ? 'ok' : 'warn'}" style="margin-top:12px"><div style="flex:1;min-width:0"><strong>${pass ? 'Passed.' : 'Not passed this time.'}</strong> Rules: ${q.score} of 5 (pass mark 4). Practical: ${sc}% of decisions right (pass mark 80%): ${m.ok} of ${m.need} setups and exits taken${m.bad ? `, ${m.bad} the rules did not ask for` : ''}.
+    ${q.wrong.length ? `<div style="margin-top:10px">${q.wrong.map(([qq, right]) => `<div class="trrule"><span class="tk">&#215;</span><span>${esc(qq)}<span class="v">Answer: ${esc(right)}</span></span></div>`).join('')}</div>` : ''}${list}
+    <div class="row" style="margin-top:10px"><button class="btn sm primary" data-act="ex.open" data-s="${T.sid}">${pass ? 'Take it again' : 'Retake'}</button><button class="btn sm" data-act="tr.start" data-m="practice" data-s="${T.sid}" data-k="rand">Practise first</button><button class="btn sm ghost" data-act="acad.tab" data-v="exams">Exam centre</button></div></div></div>`;
+}
+function trBody(T) {
+  const s = T.s, day = Math.max(0, T.i - TR_WARM + 1), b = T.bars[T.i], t = trTally(T), started = T.i >= TR_WARM;
+  const modeL = T.mode === 'lesson' ? 'Slow-motion replay' : T.mode === 'practice' ? 'Coached practice' : 'Exam';
+  const idle = T.mode === 'lesson' ? (started ? (T.pos ? 'In the trade. No exit rule is true on this day.' : 'Nothing to do on this day.') : 'Press Play. The replay stops at each point worth explaining.')
+    : T.mode === 'practice' ? (started ? (T.pos ? 'In a trade. Sell when an exit rule is true, otherwise hold.' : 'No trade. Buy when both conditions are true, otherwise wait.') : 'Press Start. Each tap moves one day forward: decide before you tap.')
+    : (started ? (T.pos ? 'In a trade.' : 'No trade.') : 'Press Start. No hints from here: each tap moves one day forward.');
+  let ctl;
+  if (T.done) ctl = '';
+  else if (T.mode === 'lesson') ctl = `<div class="tract">
+      <button class="btn primary" data-act="tr.play" style="min-width:92px">${T.playing ? 'Pause' : (started ? 'Resume' : 'Play')}</button>
+      <button class="btn" data-act="tr.next" ${T.playing ? 'disabled' : ''}>Next day</button>
+      <div class="seg">${[[0.5, 'Slow'], [1, 'Normal'], [2, 'Fast']].map(([v, l]) => `<button class="${T.speed === v ? 'on' : ''}" data-act="tr.speed" data-v="${v}">${l}</button>`).join('')}</div>
+      ${VO.can() ? `<button class="btn sm ${VO.on() ? '' : 'ghost'}" data-act="tr.voice" aria-pressed="${VO.on()}">Voice ${VO.on() ? 'on' : 'off'}</button>` : ''}</div>`;
+  else if (!started) ctl = '<div class="tract"><button class="btn primary big" data-act="tr.next">Start</button></div>';
+  else ctl = `<div class="tract">${T.pos
+      ? '<button class="btn danger big" data-act="tr.exit">Sell at next open</button><button class="btn big" data-act="tr.next">Hold: next day</button>'
+      : '<button class="btn primary big" data-act="tr.buy">Buy at next open</button><button class="btn big" data-act="tr.next">Wait: next day</button>'}
+      ${T.mode === 'practice' ? `<button class="btn sm ghost" data-act="tr.hints" aria-pressed="${T.hints}">Hints ${T.hints ? 'on' : 'off'}</button>` : ''}</div>`;
+  return `<div class="row" style="margin-bottom:10px;gap:8px"><span class="chip on">${modeL}</span><span class="chip">Simulated market</span><div class="spacer"></div>
+      <span class="mono tiny muted">Day ${day} of ${T.n}</span></div>
+    ${trChart(T)}
+    <div class="mono tiny muted" style="margin:6px 2px 0;overflow-wrap:anywhere">O ${trN(b.o)} H ${trN(b.h)} L ${trN(b.l)} C ${trN(b.c)} &middot; ${s.ind} ${s.fmt(s.val(T.x, T.i))}${T.pos ? ` &middot; in trade, bar ${T.i - T.pos.i + 1}` : ''}</div>
+    <div class="trcap ${T.cap ? T.capK : 'idle'}" aria-live="polite">${esc(T.cap || idle)}</div>
+    ${ctl}
+    ${T.done ? trReport(T) : ''}
+    ${!T.done && T.hints && T.mode !== 'exam' && started ? trRules(T) : ''}
+    ${T.mode !== 'exam' || T.done ? `<p class="tiny muted" style="margin:12px 2px 0">Strategy so far: ${t.n} trade${t.n === 1 ? '' : 's'}, ${t.w} profitable, ${trR(t.sum)}${T.mode === 'practice' && T.marks.need + T.marks.bad ? ` &middot; your decisions: ${T.marks.ok} right of ${T.marks.need + T.marks.bad}` : ''}</p>` : ''}`;
+}
+function trPaint() { const el = $('#trRoot'); if (el && TR.cur) el.innerHTML = trBody(TR.cur); }
+function trainerView() {
+  const T = TR.cur;
+  return { title: T.s.name,
+    actions: `<button class="btn sm ghost" data-act="tr.back">${icon('back')} ${T.mode === 'exam' ? 'Exams' : 'Training'}</button>`,
+    html: `<div id="trRoot">${trBody(T)}</div>`,
+    after() { clearInterval(TR.watch); TR.watch = setInterval(() => { if (!$('#trRoot') || !S.st) trHalt(); }, 500); } };
+}
+function trHalt() { clearInterval(TR.watch); if (TR.cur) { TR.cur.playing = false; TR.cur.gen++; } VO.stop(); }
+function trShow(T, msgs) {
+  const bad = msgs.find(m => m.k === 'bad'), good = msgs.find(m => m.k === 'good');
+  T.cap = msgs.map(m => m.text).join(' '); T.capK = bad ? 'bad' : good ? 'good' : msgs.some(m => m.k === 'warn') ? 'warn' : '';
+}
+/** The replay loop: one day, say what happened, wait for the voice (or the reading time), next day. */
+function trLoop(T, gen) {
+  if (T !== TR.cur || gen !== T.gen || !T.playing) return;
+  if (T.done) { T.playing = false; trPaint(); return; }
+  let msgs;
+  if (!T.intro) { T.intro = true; msgs = [{ k: '', text: T.s.intro }]; } else msgs = trStep(T);
+  if (msgs.length) trShow(T, msgs); else { T.cap = ''; T.capK = 'idle'; }
+  trPaint();
+  const next = () => setTimeout(() => trLoop(T, gen), (msgs.length ? 500 : 900) / T.speed);
+  if (msgs.length) VO.say(T.cap, () => { if (gen === T.gen && T.playing) next(); }); else next();
+}
+function trManual(T, pressed) {
+  if (T.done) return;
+  T.pressed = pressed; const msgs = trStep(T);
+  if (msgs.length) trShow(T, msgs); else { T.cap = ''; T.capK = 'idle'; }
+  trPaint();
+}
+function trainStart(mode, sid, kind) {
+  trHalt();
+  const fixed = { ibs: { lesson: 1014, up: 105, chop: 109, down: 104 }, rsi2: { lesson: 282, up: 105, chop: 109, down: 104 } };
+  const k = kind === 'rand' ? ['up', 'chop', 'down'][Math.floor(Math.random() * 3)] : (kind || 'up');
+  const seed = mode === 'exam' || kind === 'rand' ? (Math.random() * 2 ** 31) >>> 0 : fixed[sid][mode === 'lesson' ? 'lesson' : k];
+  TR.cur = trNew(mode, sid, mode === 'lesson' ? 'up' : mode === 'exam' ? 'chop' : k, seed);
+  go('academy', { tab: mode === 'exam' ? 'exams' : 'train', run: 1 });
+}
+
+/* ---------- training centre ---------- */
+for (const [sid, extra] of Object.entries({
+  ibs: [
+    { t: 'The idea', scene: 'pullback', b: `<p>Stock indices that are in a long-term uptrend tend to bounce after a weak day. This strategy buys one weak close and sells the bounce, usually within a few days.</p><p>It trades <strong>daily candles</strong>, <strong>long only</strong>. One decision a day, taken after the close.</p>` },
+    { t: 'What IBS measures', scene: 'ibsbar', b: `<p><strong>IBS</strong> (internal bar strength) says where the day closed inside its own range.</p><p class="mono">IBS = (close - low) / (high - low)</p><ul><li>0 means it closed on the low of the day.</li><li>1 means it closed on the high.</li><li>Below 0.20 means it closed in the bottom fifth: a weak close.</li></ul>` },
+    { t: 'The setup', b: `<p>Both must be true at the close of the day:</p><ol><li>The close is <strong>above the 200-day average</strong>. This is the trend filter.</li><li><strong>IBS is below 0.20</strong>.</li></ol><p>0.21 is not a setup. A weak close under the 200-day average is not a setup. The rules are exact so that they can be tested and repeated.</p>` },
+    { t: 'Entry and stop', b: `<ul><li><strong>Entry:</strong> buy at the <strong>next day's open</strong>. Never at the close you just watched.</li><li><strong>Stop:</strong> 3 x ATR(14) below the signal day's close. ATR is the average daily range, so the stop sits about three normal days away.</li><li><strong>Risk:</strong> the distance from entry to stop is 1R. Results are counted in R, so a trade that makes half that distance is +0.5R.</li></ul>` },
+    { t: 'The exit', b: `<p>Sell at the <strong>next open</strong> after the first day on which <strong>any</strong> of these is true:</p><ol><li>The close is above the previous day's close.</li><li>IBS is above 0.80.</li><li>The trade has been held for 5 bars.</li></ol><p>There is no profit target. Most trades last one to three days.</p>` },
+    { t: 'What to look out for', b: `<ul><li><strong>Weak closes in a downtrend.</strong> They look identical on the lower panel. The 200-day average is what tells them apart.</li><li><strong>Acting on the close.</strong> The order goes in at the next open, at whatever price that is.</li><li><strong>Holding for more.</strong> The first up close is the exit, even when the bounce looks like it has further to go.</li><li><strong>Skipping after a loss.</strong> The next setup is taken the same as the last.</li></ul>
+      <p><strong>What testing showed:</strong> on JAB's own backtests over 15 stock indices (daily candles, spread included) the average result was close to zero overall and slightly positive on the US indices. Treat this course as training in following rules exactly, not as a promise of profit.</p>` }],
+  rsi2: [
+    { t: 'The idea', scene: 'pullback', b: `<p>In an uptrend, two or three hard down days in a row are usually followed by a recovery. This strategy buys that dip and sells when price is back above its 5-day average.</p><p>It trades <strong>daily candles</strong>, <strong>long only</strong>. One decision a day, taken after the close.</p>` },
+    { t: 'What RSI(2) measures', b: `<p><strong>RSI(2)</strong> compares the size of recent up days with recent down days over a very short window. It runs from 0 to 100.</p><ul><li>Near 100: the last couple of days were strongly up.</li><li>Near 0: the last couple of days were strongly down.</li><li>Below 10: a sharp short-term dip.</li></ul>` },
+    { t: 'The setup', b: `<p>Both must be true at the close of the day:</p><ol><li>The close is <strong>above the 200-day average</strong>. This is the trend filter.</li><li><strong>RSI(2) is below 10</strong>.</li></ol><p>11 is not a setup. A dip under the 200-day average is not a setup.</p>` },
+    { t: 'Entry and stop', b: `<ul><li><strong>Entry:</strong> buy at the <strong>next day's open</strong>.</li><li><strong>Stop:</strong> 3 x ATR(14) below the signal day's close.</li><li><strong>Risk:</strong> the distance from entry to stop is 1R.</li></ul>` },
+    { t: 'The exit', b: `<p>Sell at the <strong>next open</strong> after the first day on which either is true:</p><ol><li>The close is above the <strong>5-day average</strong> (the dashed line).</li><li>The trade has been held for 10 bars.</li></ol>` },
+    { t: 'What to look out for', b: `<ul><li><strong>Dips below the 200-day average.</strong> RSI(2) drops under 10 in falling markets all the time. Those are not setups.</li><li><strong>The dip that keeps dipping.</strong> Price can fall further after you buy. The stop handles it. Adding to the trade is not in the rules.</li><li><strong>Waiting for a better exit.</strong> The first close above the 5-day average is the exit.</li></ul>
+      <p><strong>What testing showed:</strong> on JAB's own backtests over 15 stock indices (daily candles, spread included) the average was a small positive, strongest on the US indices, on a few hundred trades per index. Small edges disappear with sloppy execution, which is what this course trains.</p>` }]
+})) GUIDES['rules-' + sid] = { title: TR_STRATS[sid].name + ': the rules', tab: 'train', note: '', steps: extra, next: { label: 'Watch it traded', sid } };
+
+function trainHome() {
+  const a = acSet();
+  return { title: 'Academy', html: `${acadTabs('train')}
+    <div class="card" style="margin-bottom:14px"><div class="card-h" style="margin-bottom:8px"><h3>Training centre</h3>
+      ${VO.can() ? `<button class="btn sm ${VO.on() ? '' : 'ghost'}" data-act="tr.voice" aria-pressed="${VO.on()}">Voice ${VO.on() ? 'on' : 'off'}</button>` : ''}</div>
+      <p class="small muted" style="margin:0">Each strategy is taught in four stages: learn the rules, watch it traded in slow motion with a commentary, practise it yourself with a coach, then sit the exam. Practice trades are not real trades. The charts are simulated markets made inside JAB, so every run is new.</p></div>
+    ${Object.entries(TR_STRATS).map(([sid, s]) => {
+      const r = a.train[sid] || {}, rd = guideProg('rules-' + sid) >= GUIDES['rules-' + sid].steps.length, ex = r.exam || {};
+      const row = (n, done, t, d, acts) => `<div class="stage-row"><span class="n ${done ? 'done' : ''}">${done ? '&#10003;' : n}</span><div class="tx"><strong>${t}</strong><span>${d}</span><div class="acts">${acts}</div></div></div>`;
+      return `<div class="card" style="margin-bottom:14px"><div class="card-h" style="margin-bottom:4px"><h3>${esc(s.name)}</h3>${ex.passed ? '<span class="chip win">Exam passed</span>' : ''}</div>
+        <p class="small muted" style="margin:0 0 6px">${esc(s.blurb)} <span class="faint">${esc(s.family)}.</span></p>
+        ${row(1, rd, 'Learn the rules', 'Six short steps: the idea, the setup, entry and stop, the exit, and what catches people out.', `<button class="btn sm ${rd ? '' : 'primary'}" data-act="gd.open" data-id="rules-${sid}">${rd ? 'Read again' : 'Start'}</button>`)}
+        ${row(2, r.watch, 'Watch it traded', 'A slow-motion replay. The commentary stops at every signal, entry and exit and says what to look for and why.', `<button class="btn sm ${rd && !r.watch ? 'primary' : ''}" data-act="tr.start" data-m="lesson" data-s="${sid}">Play the replay</button>`)}
+        ${row(3, (r.bestPractice || 0) >= 80, 'Practise with a coach', `You make each decision, one day at a time. The coach checks it against the rules and explains every miss.${r.practice ? ` Best so far: ${r.bestPractice}%.` : ''}`,
+          `<button class="btn sm" data-act="tr.start" data-m="practice" data-s="${sid}" data-k="up">Steady uptrend</button><button class="btn sm" data-act="tr.start" data-m="practice" data-s="${sid}" data-k="chop">Choppy market</button><button class="btn sm" data-act="tr.start" data-m="practice" data-s="${sid}" data-k="down">Falling market</button><button class="btn sm" data-act="tr.start" data-m="practice" data-s="${sid}" data-k="rand">New random market</button>`)}
+        ${row(4, !!ex.passed, 'Sit the exam', `Five questions on the rules, then 60 days of an unseen market with no hints.${ex.tries ? ` Best practical: ${ex.best}%.` : ''}`, `<button class="btn sm" data-act="ex.open" data-s="${sid}">Go to the exam</button>`)}
+      </div>`; }).join('')}` };
+}
+
+/* ---------- exam centre ---------- */
+const EX = { sid: '', ans: {}, quiz: { score: 0, wrong: [] } };
+function examsHome() {
+  const a = acSet();
+  return { title: 'Academy', html: `${acadTabs('exams')}
+    <p class="small muted" style="margin:0 2px 14px">One exam per strategy. Part one is five questions on the rules. Part two is a practical: 60 days of a market you have not seen, no hints and no coach, marked on whether each entry and exit followed the rules. Pass marks: 4 of 5, and 80%.</p>
+    <div class="grid g2">${Object.entries(TR_STRATS).map(([sid, s]) => { const ex = (a.train[sid] || {}).exam || {};
+      return `<div class="card"><div class="card-h"><h3>${esc(s.name)}</h3><span class="chip ${ex.passed ? 'win' : ''}">${ex.passed ? 'Passed' : ex.tries ? 'Not passed yet' : 'Not taken'}</span></div>
+        <p class="small muted" style="margin:-4px 0 12px">${ex.tries ? `Attempts: ${ex.tries}. Best practical: ${ex.best}%. Last: ${ex.lastQuiz} of 5 and ${ex.last}%.${ex.passed ? ` Passed on ${fmtDate(ex.passed)}.` : ''}` : 'Work through the training first if the rules are new to you.'}</p>
+        <div class="row"><button class="btn primary sm" data-act="ex.open" data-s="${sid}">${ex.tries ? 'Take it again' : 'Start the exam'}</button><button class="btn sm ghost" data-act="acad.tab" data-v="train">Training</button></div></div>`; }).join('')}</div>` };
+}
+function examQuiz(sid) {
+  const s = TR_STRATS[sid];
+  return { title: s.name + ': exam', actions: `<button class="btn sm ghost" data-act="acad.tab" data-v="exams">${icon('back')} Exams</button>`,
+    html: `<div class="card"><div class="card-h"><span class="eyebrow">Part 1 of 2: the rules</span></div>
+      ${s.quiz.map(([q, opts], qi) => `<div style="margin:0 0 18px"><strong style="font-size:14.5px">${qi + 1}. ${esc(q)}</strong>
+        ${opts.map((o, oi) => `<button class="qopt ${EX.ans[qi] === oi ? 'on' : ''}" data-act="ex.pick" data-q="${qi}" data-o="${oi}" aria-pressed="${EX.ans[qi] === oi}">${esc(o)}</button>`).join('')}</div>`).join('')}
+      <div class="row"><div id="exMsg" class="tiny muted" style="flex:1"></div><button class="btn primary" data-act="ex.go" data-s="${sid}">Start the practical</button></div></div>` };
+}
+
+Object.assign(A, {
+  'acad.tab'(b) { trHalt(); GD.speaking = false; go('academy', b.dataset.v === 'videos' ? {} : { tab: b.dataset.v }); },
+  'gd.open'(b) { const id = b.dataset.id, n = GUIDES[id].steps.length, p = guideProg(id); guideGo(id, p >= n ? 0 : Math.max(0, p - 1)); },
+  'gd.step'(b) { guideGo(S.params.g, +b.dataset.v); },
+  'gd.replay'() { const el = $('.gd .gst'); if (el) el.outerHTML = gScene(GUIDES[S.params.g].steps[+S.params.s || 0].scene, ''); },
+  'gd.say'() {
+    if (GD.speaking) { VO.stop(); GD.speaking = false; return render(); }
+    const st = GUIDES[S.params.g].steps[+S.params.s || 0], el = $('#gdBody');
+    GD.speaking = true; const at = S.params.g + ':' + (S.params.s || 0);
+    VO.say(st.t + '. ' + (el ? el.innerText.replace(/\s+/g, ' ') : ''), () => { if (GD.speaking && S.route === 'academy' && S.params.g + ':' + (S.params.s || 0) === at) { GD.speaking = false; const b = $('[data-act="gd.say"]'); if (b) b.textContent = 'Read aloud'; } }, true);
+    const b = $('[data-act="gd.say"]'); if (b) b.textContent = 'Stop';
+  },
+  'gd.done'(b) {
+    const g = GUIDES[b.dataset.id]; VO.stop(); GD.speaking = false;
+    if (g.next) return trainStart('lesson', g.next.sid);
+    go('academy', { tab: g.tab }); toast('Guide finished.');
+  },
+  async 'gd.dl'(b) {
+    const f = b.dataset.f, path = f.includes('/') ? f : 'mt5/' + f, name = f.split('/').pop();
+    try {
+      const r = await fetch(path, { cache: 'no-store' }); if (!r.ok) throw new Error(String(r.status));
+      const url = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast('Downloaded ' + name + '.');
+    } catch (e) { toast('Could not download ' + name + '. Check the connection and try again.'); }
+  },
+  async 'gd.copy'(b) { try { await navigator.clipboard.writeText(b.dataset.v); toast('Copied.'); } catch (e) { toast('Could not copy. Select the text and copy it by hand.'); } },
+  'tr.start'(b) { trainStart(b.dataset.m, b.dataset.s, b.dataset.k); },
+  'tr.back'() { const ex = TR.cur && TR.cur.mode === 'exam'; trHalt(); TR.cur = null; go('academy', { tab: ex ? 'exams' : 'train' }); },
+  'tr.play'() { const T = TR.cur; if (!T || T.done) return; if (T.playing) { T.playing = false; T.gen++; VO.stop(); trPaint(); } else { T.playing = true; T.gen++; trPaint(); trLoop(T, T.gen); } },
+  'tr.next'() { const T = TR.cur; if (!T || T.playing) return; if (T.mode === 'lesson' && !T.intro) { T.intro = true; trShow(T, [{ k: '', text: T.s.intro }]); return trPaint(); } trManual(T, ''); },
+  'tr.buy'() { const T = TR.cur; if (T && !T.pos) trManual(T, 'buy'); },
+  'tr.exit'() { const T = TR.cur; if (T && T.pos) trManual(T, 'exit'); },
+  'tr.speed'(b) { if (TR.cur) { TR.cur.speed = +b.dataset.v || 1; trPaint(); } },
+  'tr.hints'() { if (TR.cur) { TR.cur.hints = !TR.cur.hints; trPaint(); } },
+  'tr.voice'() { const a = acSet(); a.voice = a.voice === false; if (!a.voice) VO.stop(); persist(); if (TR.cur && $('#trRoot')) trPaint(); else render(); },
+  'tr.restart'() { const T = TR.cur; if (T) trainStart(T.mode, T.sid, T.kind); },
+  'ex.open'(b) { trHalt(); EX.sid = b.dataset.s; EX.ans = {}; go('academy', { tab: 'exams', x: b.dataset.s }); },
+  'ex.pick'(b) { EX.ans[+b.dataset.q] = +b.dataset.o; const m = $('#exMsg'); if (m) m.textContent = ''; $$(`.qopt[data-q="${b.dataset.q}"]`).forEach(o => { const on = o === b; o.classList.toggle('on', on); o.setAttribute('aria-pressed', on); }); },
+  'ex.go'(b) {
+    const s = TR_STRATS[b.dataset.s], left = s.quiz.filter((_, i) => EX.ans[i] == null).length;
+    if (left) { const m = $('#exMsg'); if (m) m.textContent = `${left} question${left === 1 ? '' : 's'} still to answer.`; return; }
+    EX.quiz = { score: s.quiz.filter((q, i) => EX.ans[i] === q[2]).length, wrong: s.quiz.filter((q, i) => EX.ans[i] !== q[2]).map(q => [q[0], q[1][q[2]]]) };
+    trainStart('exam', b.dataset.s);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && TR.cur && TR.cur.playing) { TR.cur.playing = false; TR.cur.gen++; VO.stop(); if ($('#trRoot')) trPaint(); } });
 
 /* ============================================================
    EMAIL SIGN-IN — lock screen, settings card, wiring
