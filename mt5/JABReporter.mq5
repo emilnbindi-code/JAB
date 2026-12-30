@@ -15,7 +15,7 @@
 //| unless AllowLiveOrders is set to true. It never moves a stop.     |
 //+------------------------------------------------------------------+
 #property copyright "JAB"
-#property version   "1.20"
+#property version   "1.21"
 #property description "Reports to the JAB Bots page. With AllowControl on it closes trades when told to from JAB and, with AllowOpen on, opens them. Demo accounts only unless AllowLiveOrders is on."
 
 #include <Trade\Trade.mqh>
@@ -27,6 +27,10 @@
 // Options added later get a safe default here, so an older options file still compiles.
 #ifndef JAB_EXPORT_SYMBOLS
 #define JAB_EXPORT_SYMBOLS ""
+#endif
+// Markets checked each day for the IBS and RSI(2) setups shown in the Telegram report. Same list as the export unless set.
+#ifndef JAB_SIGNAL_SYMBOLS
+#define JAB_SIGNAL_SYMBOLS JAB_EXPORT_SYMBOLS
 #endif
 #ifndef JAB_EXPORT_BARS
 #define JAB_EXPORT_BARS 3000
@@ -74,6 +78,8 @@ datetime g_lastPush = 0;
 string g_lastGuard = "";
 CTrade g_trade;
 bool   g_exportDone = false;
+string g_signals = "";
+datetime g_signalsAt = 0;
 int    g_exportTries = 0;
 
 //+------------------------------------------------------------------+
@@ -199,6 +205,59 @@ void LoadNames()
       int idx = BotIndex(StringToInteger(k));
       g_bots[idx].name = v;
    }
+}
+
+//+------------------------------------------------------------------+
+//| Daily rule checks for the Telegram report: for each listed       |
+//| market, the last finished daily candle against its 200-day       |
+//| average, with IBS and RSI(2). Reading only; nothing here trades. |
+//+------------------------------------------------------------------+
+string Signals()
+{
+   string list = JAB_SIGNAL_SYMBOLS;
+   if(StringLen(list) == 0) return "";
+   if(g_signalsAt != 0 && TimeLocal() - g_signalsAt < (StringLen(g_signals) > 0 ? 900 : 60)) return g_signals;
+   string syms[];
+   int n = StringSplit(list, ',', syms);
+   string rows = "";
+   for(int i = 0; i < n && i < 40; i++)
+   {
+      string s = syms[i];
+      StringTrimLeft(s);
+      StringTrimRight(s);
+      if(StringLen(s) == 0 || !SymbolSelect(s, true)) continue;
+      MqlRates r[];
+      ArraySetAsSeries(r, false);
+      int got = CopyRates(s, PERIOD_D1, 1, 260, r);   // finished days only, oldest first
+      while(got > 0)                                  // a short weekend candle is not a trading day
+      {
+         MqlDateTime d;
+         TimeToStruct(r[got - 1].time, d);
+         if(d.day_of_week == 0 || d.day_of_week == 6) got--; else break;
+      }
+      if(got < 205) continue;
+      double sum = 0;
+      for(int k = got - 200; k < got; k++) sum += r[k].close;
+      double ma = sum / 200.0;
+      double au = 0, ad = 0;
+      for(int k = 1; k < got; k++)
+      {
+         double ch = r[k].close - r[k - 1].close;
+         double u = MathMax(ch, 0), dn = MathMax(-ch, 0);
+         if(k <= 2) { au += u / 2; ad += dn / 2; }
+         else       { au = (au + u) / 2; ad = (ad + dn) / 2; }
+      }
+      double rsi = (ad == 0) ? 100 : 100 - 100 / (1 + au / ad);
+      double rng = r[got - 1].high - r[got - 1].low;
+      double ibs = rng > 0 ? (r[got - 1].close - r[got - 1].low) / rng : 0.5;
+      int dg = (int)SymbolInfoInteger(s, SYMBOL_DIGITS);
+      if(StringLen(rows) > 0) rows += ",";
+      rows += "{\"s\":\"" + Esc(s) + "\",\"d\":\"" + TimeToString(r[got - 1].time, TIME_DATE) + "\",\"c\":" + Num(r[got - 1].close, dg) +
+              ",\"ma\":" + Num(ma, dg) + ",\"ibs\":" + Num(ibs, 3) + ",\"rsi\":" + Num(rsi, 1) + "}";
+   }
+   g_signals = rows;
+   g_signalsAt = TimeLocal();
+   return rows;
 }
 
 //+------------------------------------------------------------------+
@@ -450,6 +509,8 @@ void Push()
       shown++;
    }
    payload += ",\"quotes\":[" + quotes + "]";
+   string sig = Signals();
+   if(StringLen(sig) > 0) payload += ",\"signals\":{\"rows\":[" + sig + "]}";
    payload += chart;
    payload += "}";
 

@@ -4928,6 +4928,7 @@ VIEWS.lab = () => {
       </div>
     </div>
 
+    ${labDebateCard()}
     <div class="card" style="margin-bottom:16px">
       <div class="card-h"><h2>3 · Give it price data</h2></div>
       ${LAB.meta ? `<div class="banner ok" style="margin-bottom:14px">${icon('rules')}
@@ -4975,7 +4976,8 @@ VIEWS.lab = () => {
             <td class="opt tiny faint">${esc((t.notes || '').replace('Exit: ', ''))}</td></tr>`).join('')}</tbody></table></div>
         ${res.trades.length > 60 ? `<p class="tiny faint" style="margin:12px 0 0">Showing the first 60 of ${res.trades.length}. Save to the bench to see them all.</p>` : ''}
       </div>`;
-    })() : ''}`,
+    })() : ''}
+    ${labLoopCard()}`,
     after() {
       const bi = $('#briefIn');
       bi?.addEventListener('input', () => { LAB.brief = bi.value; });
@@ -6059,6 +6061,12 @@ function botsSheet() {
       </div>
       ${botsLinked() ? `<div class="divider" style="margin:4px 0"></div>
       <div class="row" style="gap:10px;align-items:flex-start">
+        <span style="flex:1;min-width:0"><strong>Telegram report</strong>
+          <span class="tiny muted" style="display:block;margin-top:4px">A summary of your bots, open trades and the day's setups, sent to your Telegram each weekday morning.</span></span>
+        <button type="button" class="btn sm" data-act="tg.open">Set up</button>
+      </div>` : ''}
+      ${botsLinked() ? `<div class="divider" style="margin:4px 0"></div>
+      <div class="row" style="gap:10px;align-items:flex-start">
         <span style="flex:1;min-width:0"><strong>Trade controls</strong> <span class="chip ${b.ckey ? 'wr' : ''}">${b.ckey ? 'On' : 'Off'}</span>
           <span class="tiny muted" style="display:block;margin-top:4px">${b.ckey
             ? 'JAB can close a trade, or close everything and pause the bots. The reporter also needs AllowControl set to true in MT5.'
@@ -6387,9 +6395,10 @@ const GUIDES = {
         <ul><li><strong>Naming bots:</strong> in the reporter's inputs, <span class="mono">BotNames</span> takes names by magic number, for example <span class="mono">1001=Gold breakout;1002=NAS range</span>.</li><li><strong>It only reports while MT5 is running.</strong> When MT5 or the computer is off, JAB shows a red banner after five minutes.</li><li><strong>Without your own computer:</strong> run MT5 on MetaTrader's hosting (right-click the account, Register a Virtual Server) or on a Windows VPS.</li></ul>` },
       { t: 'Optional extras', scene: 'controls', b: `<p><strong>Closing and opening trades from JAB.</strong> Off until you switch it on in two places: JAB and the reporter. Follow the guide "Trade controls and order entry".</p>
         <p><button class="btn sm" data-act="gd.open" data-id="controls">Open that guide</button></p>
+        <p><strong>A weekday report on Telegram.</strong> Bots, Feed, Telegram report, <strong>Set up</strong>. You make a Telegram bot, paste its token, and send it a code. The relay then messages you each weekday morning with your equity, open trades and recent results, even with JAB closed.</p>
         <p><strong>Starting backtests from JAB.</strong> The person who runs the relay links your feed to the backtest runner once. Send them your Feed ID only, never a key.</p>
         <p><strong>Using trade controls on a shared relay.</strong> Commands to close or open a trade pass through the relay, so only switch them on if you trust whoever runs it. To keep everything in your own hands, run your own relay: a free Supabase project with the relay files run on it once, then put its address and public key in Bots, Feed and in the reporter's inputs.</p>
-        <p class="tiny">Relay files: <a href="#" data-act="gd.dl" data-f="relay/relay.sql">relay.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/control.sql">control.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/orders.sql">orders.sql</a>. Run them in that order in the project's SQL editor.</p>` }
+        <p class="tiny">Relay files: <a href="#" data-act="gd.dl" data-f="relay/relay.sql">relay.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/control.sql">control.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/orders.sql">orders.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/telegram.sql">telegram.sql</a>. Run them in that order in the project's SQL editor.</p>` }
     ]
   },
   controls: {
@@ -6872,6 +6881,234 @@ Object.assign(A, {
   }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && TR.cur && TR.cur.playing) { TR.cur.playing = false; TR.cur.gen++; VO.stop(); if ($('#trRoot')) trPaint(); } });
+
+/* ============================================================
+   EXTRAS: weekday Telegram report (Bots), bull vs bear debate and research loop (AI lab)
+   ============================================================ */
+
+/* ---------- Telegram report: set up from the Feed sheet, sent by the relay ---------- */
+const TG = { st: null, err: '', busy: '', poll: 0 };
+const tgCall = (fn, extra) => { const b = botsSet(); return Relay.call(fn, Object.assign({ p_feed: b.feed, p_wkey: b.wkey }, extra || {})); };
+function tgBody() {
+  const s = TG.st, tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London';
+  const err = TG.err ? `<div class="banner" style="margin-bottom:12px">${icon('x')}<div>${esc(TG.err)}</div></div>` : '';
+  if (!s) return `${err}<p class="small muted">${TG.err ? '' : 'Checking...'}</p>`;
+  if (!s.set) return `${err}
+    <p class="small muted" style="margin:0 0 12px">Each weekday morning the relay sends a summary to your Telegram: equity, the day and week so far, open trades, the last closed trades and, when the reporter checks them, the markets that gave an IBS or RSI(2) setup at the last daily close. It works with JAB closed. It needs MT5 running to have fresh figures.</p>
+    <ol class="small" style="margin:0 0 14px;padding-left:20px;line-height:1.7">
+      <li>In Telegram, open a chat with <strong>@BotFather</strong> and send <span class="mono">/newbot</span>.</li>
+      <li>Give it a name and a username. BotFather replies with a <strong>token</strong>: one long line of numbers and letters.</li>
+      <li>Paste that token here.</li></ol>
+    <div class="field"><label>Bot token</label><input class="input mono" id="tgToken" autocomplete="off" spellcheck="false" placeholder="123456789:AA..."></div>
+    <p class="tiny muted" style="margin:8px 0 14px">The token is kept on the relay so it can send to you. It lets someone post as that bot and nothing else. Whoever runs the relay could read it.</p>
+    <button class="btn primary block" data-act="tg.save" ${TG.busy ? 'disabled' : ''}>${TG.busy === 'save' ? '<span class="spin"></span> Saving' : 'Save token'}</button>`;
+  if (!s.linked) return `${err}
+    <p class="small" style="margin:0 0 10px">Now tell the bot who you are. In Telegram, open your new bot, press <strong>Start</strong>, and send it this code as a message:</p>
+    <div class="mono" style="font-size:28px;letter-spacing:.12em;text-align:center;padding:14px;border:1px solid var(--line-2);border-radius:var(--r-sm);margin:0 0 12px">${esc(s.code || '')}</div>
+    ${s.note ? `<p class="small" style="margin:0 0 12px;color:var(--warn)">${esc(s.note)}</p>` : ''}
+    <button class="btn primary block" data-act="tg.link" ${TG.busy ? 'disabled' : ''}>${TG.busy === 'link' ? '<span class="spin"></span> Looking for it' : 'I have sent it'}</button>
+    <button class="btn ghost block" data-act="tg.forget" style="margin-top:8px">Use a different bot</button>`;
+  const last = s.last_status == null ? (s.last_at ? 'sent, waiting for Telegram to confirm' : 'nothing sent yet')
+    : s.last_status === 200 ? 'delivered' : s.last_status === 401 ? 'refused: Telegram no longer accepts the bot token'
+    : s.last_status === 403 || s.last_status === 400 ? 'refused: open the bot in Telegram and press Start again' : 'failed (' + s.last_status + ')';
+  return `${err}
+    <div class="banner ok" style="margin-bottom:14px">${icon('rules')}<div><strong>Linked.</strong> ${s.enabled ? `The report goes out on weekdays at ${String(s.hour).padStart(2, '0')}:00 (${esc(s.tz)}).` : 'The report is switched off.'}
+      <div class="tiny muted" style="margin-top:4px">Last message: ${esc(last)}${s.last_sent ? `. Last weekday report: ${fmtDate(s.last_sent)}` : ''}.</div></div></div>
+    <div class="grid g2">
+      <div class="field"><label>Send at</label><select class="input" id="tgHour">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === s.hour ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select></div>
+      <div class="field"><label>Time zone</label><select class="input" id="tgTz">${[...new Set([s.tz, tz, 'Europe/London', 'UTC'])].map(z => `<option ${z === s.tz ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select></div>
+    </div>
+    <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
+      <button class="btn primary" data-act="tg.prefs" data-v="1" ${TG.busy ? 'disabled' : ''}>${s.enabled ? 'Save' : 'Save and switch on'}</button>
+      <button class="btn" data-act="tg.test" ${TG.busy ? 'disabled' : ''}>${TG.busy === 'test' ? '<span class="spin"></span> Sending' : 'Send one now'}</button>
+      ${s.enabled ? '<button class="btn ghost" data-act="tg.prefs" data-v="0">Switch off</button>' : ''}
+      <div class="spacer"></div><button class="btn ghost" data-act="tg.forget">Remove</button>
+    </div>
+    <p class="tiny muted" style="margin:12px 0 0">The setups section appears once the reporter in MT5 is version 1.21 or later and has a list of markets to check (JAB_EXPORT_SYMBOLS or JAB_SIGNAL_SYMBOLS in JABReporterOptions.mqh).</p>`;
+}
+function tgPaint() { const el = $('#tgBody'); if (el) el.innerHTML = tgBody(); }
+async function tgLoad() { try { TG.st = await tgCall('jab_tg_status'); TG.err = ''; } catch (e) { TG.err = /jab_tg_status|schema cache|404/i.test(e.message) ? 'This relay does not have the Telegram report yet. Whoever runs it needs to add telegram.sql.' : e.message; } tgPaint(); }
+async function tgDo(busy, fn, extra, okMsg) {
+  TG.busy = busy; TG.err = ''; tgPaint();
+  try { await tgCall(fn, extra); TG.busy = ''; if (okMsg) toast(okMsg); await tgLoad(); return true; }
+  catch (e) { TG.busy = ''; TG.err = e.message; tgPaint(); return false; }
+}
+Object.assign(A, {
+  'tg.open'() { TG.st = null; TG.err = ''; TG.busy = ''; modal({ title: 'Telegram report', body: `<div id="tgBody">${tgBody()}</div>` }); tgLoad(); },
+  'tg.save'() { const v = ($('#tgToken') || {}).value || ''; if (!v.trim()) { TG.err = 'Paste the token BotFather gave you.'; return tgPaint(); } tgDo('save', 'jab_tg_set', { p_token: v.trim() }); },
+  async 'tg.link'() {
+    TG.busy = 'link'; TG.err = ''; tgPaint(); clearTimeout(TG.poll);
+    try { await tgCall('jab_tg_link'); } catch (e) { TG.busy = ''; TG.err = e.message; return tgPaint(); }
+    let tries = 0;
+    const look = async () => {
+      if (!$('#tgBody')) { TG.busy = ''; return; }
+      try { TG.st = await tgCall('jab_tg_status'); } catch (e) { TG.busy = ''; TG.err = e.message; return tgPaint(); }
+      if (TG.st.linked || !TG.st.pending || ++tries >= 8) { TG.busy = ''; if (TG.st.linked) toast('Telegram linked.'); else if (TG.st.pending) TG.err = 'Telegram has not answered yet. Try again in a moment.'; return tgPaint(); }
+      TG.poll = setTimeout(look, 1500);
+    };
+    TG.poll = setTimeout(look, 1500);
+  },
+  'tg.prefs'(b) { tgDo('prefs', 'jab_tg_prefs', { p_hour: +$('#tgHour').value, p_tz: $('#tgTz').value, p_enabled: b.dataset.v === '1' }, b.dataset.v === '1' ? 'Saved.' : 'Report switched off.'); },
+  async 'tg.test'() { if (await tgDo('test', 'jab_tg_test', {}, 'Sent. Check Telegram.')) setTimeout(() => { if ($('#tgBody')) tgLoad(); }, 4000); },
+  async 'tg.forget'() {
+    if (await confirmDialog('Remove the Telegram link?', 'The relay forgets the bot token and stops sending the report. You can set it up again at any time.', 'Remove')) {
+      try { await tgCall('jab_tg_set', { p_token: null }); toast('Removed.'); } catch (e) { toast(e.message); }
+    }
+    A['tg.open']();
+  }
+});
+
+/* ---------- AI lab: one shared way to ask the model ---------- */
+async function aiAsk(system, user, maxTokens = 900, temperature) {
+  const ai = S.st.settings.ai;
+  if (!ai.key) throw new Error('Add an Anthropic API key in Settings first.');
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': ai.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: ai.model || 'claude-sonnet-5', max_tokens: maxTokens, temperature: temperature ?? ai.temperature ?? 0.3, system, messages: [{ role: 'user', content: user }] })
+  });
+  if (!r.ok) {
+    const t = await r.text().catch(() => '');
+    if (r.status === 401) throw new Error('The API key was rejected.');
+    if (r.status === 429) throw new Error('Rate limited by the API. Wait a moment and try again.');
+    if (r.status === 400 && t.includes('model')) throw new Error('That model name is not available on your account.');
+    throw new Error('API returned ' + r.status + '. ' + t.slice(0, 160));
+  }
+  const d = await r.json();
+  return (d.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n').trim();
+}
+function aiJson(text, open = '{', close = '}') {
+  const t = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim(), a = t.indexOf(open), b = t.lastIndexOf(close);
+  if (a < 0 || b <= a) throw new Error('The model did not reply in the expected format. Try again.');
+  return JSON.parse(t.slice(a, b + 1));
+}
+function labStats(trades) {
+  const s = stats(trades.map(t => ({ ...t, mode: 'backtest' })), S.st.settings);
+  return { n: s.n, exp: s.expectancy || 0, wr: s.winRate, pf: s.profitFactor, dd: s.maxDD, net: s.totalR };
+}
+const labStatLine = m => `${m.n} trades, win rate ${m.wr == null ? 'n/a' : m.wr.toFixed(0) + '%'}, expectancy ${(m.exp >= 0 ? '+' : '') + m.exp.toFixed(3)}R per trade, net ${(m.net >= 0 ? '+' : '') + m.net.toFixed(1)}R, profit factor ${m.pf == null || !isFinite(m.pf) ? 'n/a' : m.pf.toFixed(2)}, max drawdown ${m.dd.toFixed(1)}R`;
+
+/* ---------- AI lab: bull vs bear debate ---------- */
+const DEB = { of: null, busy: '', bull: '', bear: '', risk: null, err: '' };
+function debBrief() {
+  const sp = LAB.spec, res = LAB.result;
+  return `STRATEGY: ${sp.name || 'Untitled'}
+Markets: ${sp.markets || 'not stated'}. Timeframes: ${sp.timeframes || 'not stated'}.
+Thesis: ${sp.thesis || 'not stated'}
+Entry: ${sp.entry || 'see config'}
+Exit: ${sp.exit || 'see config'}
+Risk: ${sp.risk || 'not stated'}
+Engine config: ${JSON.stringify(sp.config || {})}
+${res ? `BACKTEST on the trader's own data (${LAB.meta ? `${LAB.meta.symbol}, ${LAB.meta.bars} bars, ${LAB.meta.from} to ${LAB.meta.to}` : 'loaded data'}): ${labStatLine(labStats(res.trades))}.` : 'No backtest has been run yet, so there is no evidence either way.'}`;
+}
+const DEB_RULES = 'Use only what you are given. No hype, no promises, no invented statistics. Write 3 to 5 points, one per line, each starting with "- ", each one or two plain sentences. No headings, no preamble.';
+async function debRun() {
+  if (DEB.busy) return;
+  Object.assign(DEB, { of: LAB.spec, busy: 'bull', bull: '', bear: '', risk: null, err: '' }); render();
+  const brief = debBrief();
+  try {
+    DEB.bull = await aiAsk(`You are the bull researcher on a trading desk. Make the strongest honest case that this strategy deserves more of the trader's time: why the idea could be real, what in the rules or the evidence supports it. ${DEB_RULES}`, brief, 700);
+    DEB.busy = 'bear'; render();
+    DEB.bear = await aiAsk(`You are the bear researcher on a trading desk. Answer the bull directly and make the strongest honest case that this strategy will disappoint: costs, sample size, overfitting, dependence on one market regime, execution, anything in the rules that will not survive real trading. ${DEB_RULES}`, `${brief}\n\nTHE BULL SAID:\n${DEB.bull}`, 700);
+    DEB.busy = 'risk'; render();
+    DEB.risk = aiJson(await aiAsk(`You are the risk manager on a trading desk. You have heard the bull and the bear. Rule on what the trader should do next with this strategy. You are deciding whether it is worth further TESTING, never whether to trade it with money. Be strict when there is no backtest or few trades.
+Reply with ONE JSON object and nothing else:
+{"verdict": "test" | "rework" | "drop", "why": "two or three plain sentences", "conditions": ["up to 4 things a backtest must show before this goes near a demo account, each specific and measurable"], "changes": ["up to 3 specific rule changes worth testing, or an empty list"]}`, `${brief}\n\nBULL:\n${DEB.bull}\n\nBEAR:\n${DEB.bear}`, 700, 0.2));
+  } catch (e) { DEB.err = e.message; }
+  DEB.busy = ''; render();
+}
+const debPoints = t => `<ul style="margin:6px 0 0;padding-left:18px">${t.split('\n').map(l => l.replace(/^\s*[-*\u2022]\s*/, '').trim()).filter(Boolean).map(l => `<li style="margin:0 0 6px">${esc(l)}</li>`).join('')}</ul>`;
+function labDebateCard() {
+  if (!LAB.spec) return '';
+  const mine = DEB.of === LAB.spec, hasKey = !!S.st.settings.ai.key, r = mine ? DEB.risk : null;
+  const V = { test: ['Worth testing further', 'ok'], rework: ['Rework it first', 'warn'], drop: ['Not worth the time', ''] };
+  return `<div class="card" style="margin-bottom:16px" id="debCard">
+    <div class="card-h"><h2>Debate it</h2><div class="spacer"></div>${r && V[r.verdict] ? `<span class="chip ${r.verdict === 'test' ? 'win' : ''}">${V[r.verdict][0]}</span>` : ''}</div>
+    <p class="small muted" style="margin:0 0 12px">Three AI roles argue over this strategy: a bull makes the case for it, a bear answers, and a risk manager rules on whether it is worth more testing. ${LAB.result ? 'They are shown your backtest result.' : 'Run a backtest first and they will argue over the result too.'} It is an argument, not evidence. Three API calls on your key.</p>
+    ${mine && DEB.bull ? `<div class="banner ok" style="margin-bottom:10px"><div><strong>Bull</strong>${debPoints(DEB.bull)}</div></div>` : ''}
+    ${mine && DEB.bear ? `<div class="banner" style="margin-bottom:10px"><div><strong>Bear</strong>${debPoints(DEB.bear)}</div></div>` : ''}
+    ${r ? `<div class="banner ${V[r.verdict] ? V[r.verdict][1] : 'warn'}" style="margin-bottom:10px"><div><strong>Risk manager: ${esc(V[r.verdict] ? V[r.verdict][0] : String(r.verdict || ''))}</strong><br>${esc(r.why || '')}
+      ${(r.conditions || []).length ? `<div style="margin-top:8px"><strong>Before a demo account, a backtest must show</strong>${debPoints(r.conditions.join('\n'))}</div>` : ''}
+      ${(r.changes || []).length ? `<div style="margin-top:8px"><strong>Changes worth testing</strong>${debPoints(r.changes.join('\n'))}</div>` : ''}</div></div>` : ''}
+    ${mine && DEB.err ? `<div class="banner" style="margin-bottom:10px">${icon('x')}<div>${esc(DEB.err)}</div></div>` : ''}
+    <button class="btn ${mine && DEB.bull ? '' : 'primary'}" data-act="lab.debate" ${!hasKey || DEB.busy ? 'disabled' : ''}>${DEB.busy ? `<span class="spin"></span> ${DEB.busy === 'bull' ? 'The bull is making the case' : DEB.busy === 'bear' ? 'The bear is answering' : 'The risk manager is ruling'}` : mine && DEB.bull ? 'Run the debate again' : 'Start the debate'}</button>
+    ${hasKey ? '' : '<span class="tiny muted" style="margin-left:8px">Needs an Anthropic API key in Settings.</span>'}</div>`;
+}
+
+/* ---------- AI lab: research loop. Variations are judged on data the AI never sees. ---------- */
+const LOOP = { of: null, busy: '', rows: [], err: '', note: '', cut: 0 };
+const LOOP_MIN_BARS = 600, LOOP_ROUNDS = 2, LOOP_IDEAS = 3;
+function loopMeasure(cfg, bars) { try { return labStats(runBacktest(bars, cfg, (LAB.meta && LAB.meta.symbol) || 'Backtest').trades); } catch (e) { return { err: e.message }; } }
+async function loopRun() {
+  if (LOOP.busy || !LAB.bars || !LAB.spec) return;
+  const bars = LAB.bars, cut = Math.floor(bars.length * 0.7), seen = bars.slice(0, cut), unseen = bars.slice(cut);
+  Object.assign(LOOP, { of: LAB.spec, busy: 'Testing your strategy', rows: [], err: '', note: '', cut }); render();
+  const base = JSON.parse(JSON.stringify(LAB.spec.config || {}));
+  LOOP.rows.push({ name: LAB.spec.name || 'Your strategy', why: 'The starting point.', cfg: base, is: loopMeasure(base, seen), round: 0 });
+  try {
+    for (let round = 1; round <= LOOP_ROUNDS; round++) {
+      LOOP.busy = `Round ${round} of ${LOOP_ROUNDS}: asking for ${LOOP_IDEAS} variations`; render();
+      const ok = LOOP.rows.filter(r => !r.is.err), best = ok.slice().sort((a, b) => (b.is.n >= 20) - (a.is.n >= 20) || b.is.exp - a.is.exp)[0] || LOOP.rows[0];
+      const table = LOOP.rows.map(r => `- ${r.name}: ${r.is.err ? 'FAILED to run (' + r.is.err + ')' : labStatLine(r.is)}`).join('\n');
+      const text = await aiAsk(`You are a quantitative researcher improving a trading strategy by careful experiment. Each round you propose exactly ${LOOP_IDEAS} variations of the strategy; each is then backtested on historical data and you are shown the results.
+
+${SCHEMA_DOC}
+
+Rules for your proposals:
+- Change one or two things per variation, so the result teaches something. Say what you changed and what you expect.
+- Prefer changes with a market reason (a trend filter, a different exit, a volatility condition) over nudging a number to fit.
+- Keep the costs in the config exactly as they are. Never remove the stop.
+- Do not repeat a variation that has already been tested.
+Reply with ONE JSON array and nothing else: [{"name": "short name", "why": "one sentence: the change and the reason", "config": { the complete engine config }}]`,
+        `Thesis: ${LAB.spec.thesis || 'not stated'}\n\nRESULTS SO FAR (same data for all):\n${table}\n\nBEST SO FAR: ${best.name}\nIts config: ${JSON.stringify(best.cfg)}\n\nThis is round ${round} of ${LOOP_ROUNDS}. Propose ${LOOP_IDEAS} new variations.`, 3500, 0.5);
+      const ideas = aiJson(text, '[', ']');
+      if (!Array.isArray(ideas) || !ideas.length) throw new Error('The model proposed nothing to test.');
+      for (const it of ideas.slice(0, LOOP_IDEAS)) {
+        if (!it || typeof it.config !== 'object') continue;
+        LOOP.busy = `Round ${round}: testing "${String(it.name || 'variation').slice(0, 40)}"`; render(); await sleep(20);
+        LOOP.rows.push({ name: String(it.name || 'Variation').slice(0, 60), why: String(it.why || '').slice(0, 220), cfg: it.config, is: loopMeasure(it.config, seen), round });
+      }
+    }
+    LOOP.busy = 'Checking the best on the data kept back'; render(); await sleep(20);
+    const ranked = LOOP.rows.filter(r => !r.is.err && r.is.n >= 20).sort((a, b) => b.is.exp - a.is.exp).slice(0, 3);
+    for (const r of new Set([LOOP.rows[0], ...ranked])) r.oos = loopMeasure(r.cfg, unseen);
+    if (!ranked.length) LOOP.note = 'No variation made at least 20 trades on the first part of the data, so there is nothing to rank.';
+  } catch (e) { LOOP.err = e.message; }
+  LOOP.busy = ''; render();
+}
+function loopVerdict(r) {
+  if (!r.oos) return '';
+  if (r.oos.err) return '<span class="chip">Did not run</span>';
+  if (r.oos.n < 10) return '<span class="chip">Too few trades to say</span>';
+  if (r.oos.exp <= 0) return '<span class="chip loss">Fell apart</span>';
+  if (r.is.exp > 0 && r.oos.exp >= r.is.exp * 0.5) return '<span class="chip win">Held up</span>';
+  return '<span class="chip">Weaker</span>';
+}
+function labLoopCard() {
+  if (!LAB.spec || !LAB.bars) return '';
+  const mine = LOOP.of === LAB.spec, hasKey = !!S.st.settings.ai.key, enough = LAB.bars.length >= LOOP_MIN_BARS;
+  const f = m => !m ? '<td class="num tiny faint" colspan="2">not checked</td>' : m.err ? `<td class="tiny down" colspan="2">${esc(m.err.slice(0, 60))}</td>` : `<td class="num">${m.n}</td><td class="num ${m.exp >= 0 ? 'up' : 'down'}">${fmtR(m.exp)}</td>`;
+  return `<div class="card" style="margin-top:16px" id="loopCard">
+    <div class="card-h"><h2>Research loop</h2></div>
+    <p class="small muted" style="margin:0 0 12px">The AI proposes ${LOOP_IDEAS} variations of this strategy, the engine backtests each one, and the AI sees the results and proposes ${LOOP_IDEAS} more. All of that happens on the first 70% of your data. The last 30% is kept back: the AI never sees it, and the best variations are run on it once at the end. ${LOOP_ROUNDS} API calls on your key.</p>
+    ${enough ? '' : `<div class="banner warn" style="margin-bottom:10px">${icon('rules')}<div>This needs at least ${LOOP_MIN_BARS} bars to leave a fair amount kept back. ${LAB.bars.length} are loaded.</div></div>`}
+    ${mine && LOOP.rows.length ? `<div class="scroll-x"><table class="tbl"><thead><tr><th>Variation</th><th class="num">Trades</th><th class="num">First 70%</th><th class="num">Trades</th><th class="num">Kept back</th><th></th><th></th></tr></thead><tbody>
+      ${LOOP.rows.map((r, i) => `<tr data-act="noop"><td><strong>${esc(r.name)}</strong><div class="tiny faint" style="max-width:38ch;white-space:normal">${esc(r.why)}</div></td>${f(r.is)}${f(r.oos)}<td>${loopVerdict(r)}</td>
+        <td>${i && !r.is.err ? `<button class="btn sm ghost" data-act="lab.loopUse" data-i="${i}">Use</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
+      ${LOOP.busy ? '' : `<p class="tiny muted" style="margin:12px 0 0">Expectancy is the average result per trade in R. Trying several variations and keeping the best always flatters the first column. The kept-back column is the honest one, and it has now been looked at once: use it again to choose and it stops being honest. ${esc(LOOP.note)}</p>`}` : ''}
+    ${mine && LOOP.err ? `<div class="banner" style="margin:10px 0">${icon('x')}<div>${esc(LOOP.err)}</div></div>` : ''}
+    <div class="row" style="margin-top:12px"><button class="btn ${mine && LOOP.rows.length ? '' : 'primary'}" data-act="lab.loop" ${!hasKey || LOOP.busy || !enough ? 'disabled' : ''}>${LOOP.busy ? `<span class="spin"></span> ${esc(LOOP.busy)}` : mine && LOOP.rows.length ? 'Run the loop again' : 'Start the research loop'}</button>
+    ${hasKey ? '' : '<span class="tiny muted">Needs an Anthropic API key in Settings.</span>'}</div></div>`;
+}
+Object.assign(A, {
+  'lab.debate'() { debRun(); },
+  'lab.loop'() { loopRun(); },
+  'lab.loopUse'(b) {
+    const r = LOOP.rows[+b.dataset.i]; if (!r) return;
+    LAB.spec.config = JSON.parse(JSON.stringify(r.cfg)); LAB.spec.name = r.name; LAB.result = null;
+    toast('Loaded "' + r.name + '". Run the backtest to see it on all the data.'); render();
+  }
+});
 
 /* ============================================================
    EMAIL SIGN-IN — lock screen, settings card, wiring
