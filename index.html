@@ -6059,7 +6059,7 @@ function botsSheet() {
         ${field('Refresh every (seconds)', inp('refresh', d.refresh, 'type="number" min="10" max="600" inputmode="numeric"'))}
         ${field('Warn when silent for (minutes)', inp('staleMin', d.staleMin, 'type="number" min="2" max="120" inputmode="numeric"'))}
       </div>
-      ${botsLinked() ? `<div class="divider" style="margin:4px 0"></div>
+      ${botsLinked() && tgReady() ? `<div class="divider" style="margin:4px 0"></div>
       <div class="row" style="gap:10px;align-items:flex-start">
         <span style="flex:1;min-width:0"><strong>Telegram report</strong>
           <span class="tiny muted" style="display:block;margin-top:4px">A summary of your bots, open trades and the day's setups, sent to your Telegram each weekday morning.</span></span>
@@ -6395,10 +6395,9 @@ const GUIDES = {
         <ul><li><strong>Naming bots:</strong> in the reporter's inputs, <span class="mono">BotNames</span> takes names by magic number, for example <span class="mono">1001=Gold breakout;1002=NAS range</span>.</li><li><strong>It only reports while MT5 is running.</strong> When MT5 or the computer is off, JAB shows a red banner after five minutes.</li><li><strong>Without your own computer:</strong> run MT5 on MetaTrader's hosting (right-click the account, Register a Virtual Server) or on a Windows VPS.</li></ul>` },
       { t: 'Optional extras', scene: 'controls', b: `<p><strong>Closing and opening trades from JAB.</strong> Off until you switch it on in two places: JAB and the reporter. Follow the guide "Trade controls and order entry".</p>
         <p><button class="btn sm" data-act="gd.open" data-id="controls">Open that guide</button></p>
-        <p><strong>A weekday report on Telegram.</strong> Bots, Feed, Telegram report, <strong>Set up</strong>. You make a Telegram bot, paste its token, and send it a code. The relay then messages you each weekday morning with your equity, open trades and recent results, even with JAB closed.</p>
         <p><strong>Starting backtests from JAB.</strong> The person who runs the relay links your feed to the backtest runner once. Send them your Feed ID only, never a key.</p>
         <p><strong>Using trade controls on a shared relay.</strong> Commands to close or open a trade pass through the relay, so only switch them on if you trust whoever runs it. To keep everything in your own hands, run your own relay: a free Supabase project with the relay files run on it once, then put its address and public key in Bots, Feed and in the reporter's inputs.</p>
-        <p class="tiny">Relay files: <a href="#" data-act="gd.dl" data-f="relay/relay.sql">relay.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/control.sql">control.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/orders.sql">orders.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/telegram.sql">telegram.sql</a>. Run them in that order in the project's SQL editor.</p>` }
+        <p class="tiny">Relay files: <a href="#" data-act="gd.dl" data-f="relay/relay.sql">relay.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/control.sql">control.sql</a>, <a href="#" data-act="gd.dl" data-f="relay/orders.sql">orders.sql</a>. Run them in that order in the project's SQL editor.</p>` }
     ]
   },
   controls: {
@@ -6887,6 +6886,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && TR.
    ============================================================ */
 
 /* ---------- Telegram report: set up from the Feed sheet, sent by the relay ---------- */
+/* Parked: the set-up row in the Feed sheet stays hidden until the relay has telegram.sql and this is switched on. */
+const tgReady = () => window.JAB_TELEGRAM === true;
 const TG = { st: null, err: '', busy: '', poll: 0 };
 const tgCall = (fn, extra) => { const b = botsSet(); return Relay.call(fn, Object.assign({ p_feed: b.feed, p_wkey: b.wkey }, extra || {})); };
 function tgBody() {
